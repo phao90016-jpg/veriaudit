@@ -1,0 +1,7 @@
+web3>=6.0
+numpy>=1.24
+matplotlib>=3.7
+streamlit>=1.30
+# 以下两项仅 E3 真实模型采样需要（约 2–3 GB）
+# torch
+# transformers

@@ -1,0 +1,106 @@
+{
+  "normal": [
+    {
+      "step": "submitRequest",
+      "t_ms": 34.15,
+      "extra": {
+        "tx": "cdad4e2985f6f8e66fd5e1793b7a675c9a848deda1a9d612529d932ee30b2c3c",
+        "gas": 143713
+      }
+    },
+    {
+      "step": "submitEvidence",
+      "t_ms": 70.15,
+      "extra": {
+        "tx": "39ce6595f724151592d2ddd26ced26fcc031ada7c003781d053b725600a2e4d7",
+        "gas": 140481
+      }
+    },
+    {
+      "step": "verifyRequest",
+      "t_ms": 103.31,
+      "extra": {
+        "tx": "7721cef6a74580ac9758fcceaea8bc64e9d1c47846073b1a6c5f2214a4996fe6",
+        "gas": 66237
+      }
+    },
+    {
+      "step": "final_status",
+      "t_ms": 115.95,
+      "extra": {
+        "status": 2
+      }
+    }
+  ],
+  "cheat": [
+    {
+      "step": "submitRequest",
+      "t_ms": 35.2,
+      "extra": {}
+    },
+    {
+      "step": "submitEvidence",
+      "t_ms": 71.52,
+      "extra": {}
+    },
+    {
+      "step": "openDispute",
+      "t_ms": 108.67,
+      "extra": {
+        "tx": "c21b9ab2f131a4d4523bb19caed93bc3900b8b92a9f5e4b0f96ac540991a7e8d"
+      }
+    },
+    {
+      "step": "resolveDispute(providerFault=true)",
+      "t_ms": 150.49,
+      "extra": {
+        "tx": "e847841fb6f33fc780b1b15faa00bf6445a21bd9c7b6a221f554f49207bf9ee7"
+      }
+    },
+    {
+      "step": "final_status",
+      "t_ms": 163.75,
+      "extra": {
+        "status": 4
+      }
+    }
+  ],
+  "false_alarm": [
+    {
+      "step": "submitRequest",
+      "t_ms": 38.36,
+      "extra": {}
+    },
+    {
+      "step": "submitEvidence",
+      "t_ms": 75.04,
+      "extra": {}
+    },
+    {
+      "step": "verifyRequest",
+      "t_ms": 110.34,
+      "extra": {}
+    },
+    {
+      "step": "openDispute",
+      "t_ms": 144.88,
+      "extra": {
+        "tx": "0ce7aeb15655e0cf2ecdc705d489841691fc437cfc6fd3ec76087fee457e3fa8"
+      }
+    },
+    {
+      "step": "resolveDispute(providerFault=false)",
+      "t_ms": 179.45,
+      "extra": {
+        "tx": "4e37ec0390aec4ba44ee1b0021a60d7e5fe81baf38bef6f802499eada5f434b7"
+      }
+    },
+    {
+      "step": "final_status",
+      "t_ms": 192.59,
+      "extra": {
+        "status": 4
+      }
+    }
+  ]
+}
