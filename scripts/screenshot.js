@@ -1,51 +1,47 @@
-// 用本机 Chrome 给 Streamlit 界面截图
+// 对正在运行的本机界面做只读检查，可通过 CHROME_PATH 指定浏览器。
 const path = require("path");
 const fs = require("fs");
 const { chromium } = require("playwright-core");
 
-const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
-const URL = "http://localhost:8501";
-const OUT = path.join(__dirname, "..", "screenshots");
-
-(async () => {
-  fs.mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch({ executablePath: CHROME, headless: true });
-  const page = await browser.newPage({
-    viewport: { width: 1440, height: 900 },
-    deviceScaleFactor: 2,
-  });
-
-  page.on("console", (m) => {
-    if (m.type() === "error") console.log("[console]", m.text().slice(0, 200));
-  });
-
-  await page.goto(URL, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.waitForSelector("text=VeriAudit", { timeout: 60000 });
-  await page.waitForTimeout(6000);
-
-  const shot = async (name) => {
-    const file = path.join(OUT, name);
-    await page.screenshot({ path: file, fullPage: true });
-    console.log("saved", file);
-  };
-
-  await shot("01_模型登记.png");
-
-  const tabs = [
-    ["② 请求与证据", "02_请求与证据.png"],
-    ["③ 核验", "03_核验.png"],
-    ["④ 争议", "04_争议.png"],
-    ["⑤ 审计查询", "05_审计查询.png"],
-  ];
-  for (const [label, file] of tabs) {
-    try {
-      await page.getByText(label, { exact: false }).first().click({ timeout: 15000 });
-      await page.waitForTimeout(2500);
-      await shot(file);
-    } catch (e) {
-      console.log("tab failed", label, e.message.slice(0, 120));
+async function capture(width) {
+  const options = process.env.CHROME_PATH
+    ? { executablePath: process.env.CHROME_PATH }
+    : { channel: "chrome" };
+  const browser = await chromium.launch({ ...options, headless: true });
+  const dir = path.resolve(process.env.SHOT_DIR || "screenshots");
+  fs.mkdirSync(dir, { recursive: true });
+  try {
+    const page = await browser.newPage({ viewport: { width, height: 920 } });
+    await page.goto("http://127.0.0.1:8501", { waitUntil: "domcontentloaded" });
+    const save = async (name) => {
+      if (await page.locator('[data-testid="stException"]').count()) {
+        throw Error("界面加载异常");
+      }
+      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
+        throw Error("页面出现水平溢出");
+      }
+      await page.screenshot({ path: path.join(dir, name + "-" + width + ".png"), fullPage: true });
+      console.log(name, width);
+    };
+    await page.getByText("请求审计", { exact: true }).first().waitFor();
+    const tabs = page.getByRole("tab");
+    await page.getByText(/最近请求|暂无请求/).first().waitFor();
+    await save("audit");
+    for (const [label, name] of [["争议处理", "dispute"], ["记录与导出", "export"]]) {
+      if (await tabs.count()) {
+        await page.getByRole("tab", { name: label }).click();
+        await save(name);
+      }
     }
+    await page.getByText("模型与新请求", { exact: true }).first().click();
+    await page.getByText("登记模型版本", { exact: true }).waitFor();
+    await save("registry");
+  } finally {
+    await browser.close();
   }
+}
 
-  await browser.close();
-})();
+capture(Number(process.env.SHOT_WIDTH || 1440)).catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

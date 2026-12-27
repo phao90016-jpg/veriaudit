@@ -1,10 +1,11 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """E1 Gas 成本：单请求上链 vs 批量 Merkle 根
 
 测什么：N 个请求分别上链，与聚成一个 Merkle 根只上链一次，
         总 gas 和单请求 gas 差多少。
 产出：results/e1_gas.csv
 """
+from uuid import uuid4
 from common import (connect, load_contract, send_tx, keccak_hex,
                     merkle_root, save_csv)
 
@@ -12,12 +13,13 @@ N_LIST = [1, 10, 100, 1000]
 
 
 def run():
+    run_id = uuid4().hex
     w3 = connect()
     c = load_contract(w3)
     acct = w3.eth.accounts[0]
 
     # 注册一个模型（质押 0.01 ether，Hardhat 默认账户足够）
-    model_id = keccak_hex("qwen3-0.6b-v1")
+    model_id = keccak_hex(f"{run_id}-qwen3-0.6b-v1")
     root = keccak_hex("weights-root-qwen3-0.6b")
     manifest = keccak_hex("manifest-v1")
     if c.functions.getModel(model_id).call()[5] is False:  # active == False
@@ -31,7 +33,7 @@ def run():
         single_gas = 0
         leaves = []
         for i in range(n):
-            rid = keccak_hex(f"req-{n}-{i}")
+            rid = keccak_hex(f"{run_id}-req-{n}-{i}")
             r = send_tx(w3, c.functions.submitRequest(
                 rid, model_id, keccak_hex(f"in-{i}"), keccak_hex(f"out-{i}")), acct)
             single_gas += r.gasUsed

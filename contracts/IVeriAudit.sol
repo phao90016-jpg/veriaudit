@@ -22,7 +22,9 @@ interface IVeriAudit {
         Verified,   // 证据通过核验
         Disputed,   // 有人发起挑战
         Resolved,   // 争议已裁决
-        Expired     // 超时未提交证据
+        Expired,    // 超时未提交证据
+        Refunded,   // 仲裁超时，挑战金已退回
+        Rejected    // 截止后声明不符
     }
 
     // ---------- 结构 ----------
@@ -94,6 +96,14 @@ interface IVeriAudit {
     function openDispute(bytes32 requestId) external payable;
     function resolveDispute(bytes32 requestId, bool providerFault) external;
     function submitBatch(bytes32 batchRoot, uint32 count) external;
+
+    event RequestRejected(bytes32 indexed requestId, string reason);
+    function rejectRequest(bytes32 requestId) external;
+    event DisputeRefunded(bytes32 indexed requestId, address challenger, uint256 amount);
+    function refundDispute(bytes32 requestId) external;
+    function checkScope(bytes32 requestId) external view returns (string memory);
+    event VerifierUpdated(address indexed verifier, bool enabled);
+    event ChallengePeriodUpdated(uint64 period);
 
     // ---------- 读函数 ----------
     function getModel(bytes32 modelId) external view returns (Model memory);

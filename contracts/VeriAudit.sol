@@ -52,11 +52,15 @@ contract VeriAudit is IVeriAudit {
 
     // ---------- 管理 ----------
     function setVerifier(address v, bool ok) external onlyOwner {
+        require(v != address(0), "bad verifier");
         verifiers[v] = ok;
+        emit VerifierUpdated(v, ok);
     }
 
     function setChallengePeriod(uint64 p) external onlyOwner {
+        require(p > 0, "bad period");
         challengePeriod = p;
+        emit ChallengePeriodUpdated(p);
     }
 
     // ---------- 1. 模型登记 ----------
@@ -69,11 +73,12 @@ contract VeriAudit is IVeriAudit {
         require(msg.value >= minStake, "stake too low");
 
         Model storage m = _models[modelId];
+        require(m.publisher == address(0), "model exists");
         m.root = root;
         m.manifestHash = manifestHash;
         m.publisher = msg.sender;
         m.registeredAt = uint64(block.timestamp);
-        m.stake += msg.value;
+        m.stake = msg.value;
         m.active = true;
         m.version = version;
 
@@ -128,12 +133,14 @@ contract VeriAudit is IVeriAudit {
     {
         Request storage r = _requests[requestId];
         require(
-            r.status == Status.Submitted || r.status == Status.Disputed,
+            r.status == Status.Submitted,
             "bad status"
         );
+        require(block.timestamp <= r.deadline, "evidence deadline passed");
         require(digest != bytes32(0), "bad digest");
         require(kind >= 1 && kind <= 3, "bad kind");
         require(scope.verifier == msg.sender, "not scope.verifier");
+        require(verifiers[msg.sender], "unauthorized verifier");
         require(_evidences[requestId].digest == bytes32(0), "evidence exists");
 
         _evidences[requestId] = Evidence({
@@ -148,27 +155,44 @@ contract VeriAudit is IVeriAudit {
         emit EvidenceSubmitted(requestId, digest, kind, msg.sender);
     }
 
-    /// 核验：检查声明域是否与请求匹配，匹配则置为 Verified
+    // 登记 ID 不可复用，撤销后仍可按原根核对历史请求。
+    function checkScope(bytes32 requestId) public view returns (string memory) {
+        Request storage r = _requests[requestId];
+        Evidence storage e = _evidences[requestId];
+        if (r.status == Status.None) return "unknown request";
+        if (!e.exists) return "no evidence";
+        if (e.scope.modelRoot != _models[r.modelId].root) return "scope.modelRoot mismatch";
+        if ((e.scope.coverage & COV_FORWARD) == 0) return "coverage lacks forward";
+        if (e.scope.coverage > 7) return "invalid coverage";
+        if (e.scope.env == 0) return "scope.env empty";
+        if (e.scope.env > 7) return "invalid environment";
+        if (e.submittedAt < r.submittedAt || e.submittedAt > r.deadline ||
+            e.submittedAt - r.submittedAt > e.scope.maxSkew) return "scope.skew exceeded";
+        return "";
+    }
+
     function verifyRequest(bytes32 requestId) external {
         Request storage r = _requests[requestId];
         require(r.status == Status.Submitted, "bad status");
-
+        string memory reason = checkScope(requestId);
+        require(bytes(reason).length == 0, reason);
         Evidence storage e = _evidences[requestId];
-        require(e.exists, "no evidence");
-
-        // ---- 声明域一致性检查（核心）----
-        require(e.scope.modelRoot == _models[r.modelId].root, "scope.modelRoot mismatch");
-        require((e.scope.coverage & COV_FORWARD) != 0, "coverage lacks forward");
-        require(e.scope.env != 0, "scope.env empty");
-        require(
-            e.submittedAt >= r.submittedAt &&
-            e.submittedAt - r.submittedAt <= e.scope.maxSkew,
-            "scope.skew exceeded"
-        );
 
         r.status = Status.Verified;
         r.evidenceDigest = e.digest;
         emit RequestVerified(requestId);
+    }
+
+    /// 错误声明保留原始记录，待挑战窗口关闭后才能终结。
+    function rejectRequest(bytes32 requestId) external {
+        Request storage r = _requests[requestId];
+        require(r.status == Status.Submitted, "bad status");
+        require(block.timestamp > r.deadline, "challenge pending");
+        require(_evidences[requestId].exists, "no evidence");
+        string memory reason = checkScope(requestId);
+        require(bytes(reason).length > 0, "scope matches");
+        r.status = Status.Rejected;
+        emit RequestRejected(requestId, reason);
     }
 
     /// 超时未提交证据，置为 Expired
@@ -176,6 +200,7 @@ contract VeriAudit is IVeriAudit {
         Request storage r = _requests[requestId];
         require(r.status == Status.Submitted, "bad status");
         require(block.timestamp > r.deadline, "not expired yet");
+        require(!_evidences[requestId].exists, "evidence exists");
         r.status = Status.Expired;
         emit RequestExpired(requestId);
     }
@@ -189,6 +214,7 @@ contract VeriAudit is IVeriAudit {
         );
         require(msg.value >= minStake, "stake too low");
         Dispute storage d = _disputes[requestId];
+        require(block.timestamp <= r.deadline, "challenge closed");
         require(d.challenger == address(0), "dispute exists");
 
         uint64 deadline = uint64(block.timestamp) + challengePeriod;
@@ -212,26 +238,32 @@ contract VeriAudit is IVeriAudit {
         require(d.challenger != address(0), "no dispute");
         require(!d.resolved, "resolved");
 
-        uint256 payout = 0;
-        Model storage m = _models[r.modelId];
-
-        if (providerFault) {
-            uint256 slash = m.stake / 2;
-            m.stake -= slash;
-            payout = slash + d.stake;
-            (bool ok, ) = payable(d.challenger).call{value: payout}("");
-            require(ok, "transfer failed");
-        } else {
-            // 挑战失败：挑战者质押归发布者，作为误报成本
-            payout = d.stake;
-            (bool ok, ) = payable(m.publisher).call{value: payout}("");
-            require(ok, "transfer failed");
-        }
-
+        require(block.timestamp <= d.deadline, "arbitration closed");
         d.resolved = true;
         d.providerFault = providerFault;
         r.status = Status.Resolved;
+
+        Model storage m = _models[r.modelId];
+        uint256 slash = providerFault ? m.stake / 2 : 0;
+        m.stake -= slash;
+        uint256 payout = d.stake + slash;
+        address recipient = providerFault ? d.challenger : m.publisher;
+        (bool ok, ) = payable(recipient).call{value: payout}("");
+        require(ok, "transfer failed");
         emit DisputeResolved(requestId, providerFault, payout);
+    }
+
+    // 仲裁超时后退还挑战金，未作责任判定。
+    function refundDispute(bytes32 requestId) external {
+        Request storage r = _requests[requestId];
+        Dispute storage d = _disputes[requestId];
+        require(r.status == Status.Disputed, "bad status");
+        require(block.timestamp > d.deadline, "arbitration pending");
+        d.resolved = true;
+        r.status = Status.Refunded;
+        (bool ok, ) = payable(d.challenger).call{value: d.stake}("");
+        require(ok, "transfer failed");
+        emit DisputeRefunded(requestId, d.challenger, d.stake);
     }
 
     // ---------- 读函数 ----------

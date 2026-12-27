@@ -1,291 +1,287 @@
-# -*- coding: utf-8 -*-
-"""VeriAudit —— 可验证 AI 推理的区块链审计原型（Streamlit 界面）
-
-启动：
-    streamlit run app.py
-依赖本地 Hardhat 节点与已部署的 VeriAudit 合约（见 README）。
-"""
+"""本地链审计工作台。"""
 import json
-import os
-from pathlib import Path
+from itertools import islice
+from uuid import uuid4
 
 import streamlit as st
 from web3 import Web3
+from web3.exceptions import Web3Exception
 
-BASE = Path(__file__).resolve().parent
-RPC_URL = os.getenv("RPC_URL", "http://127.0.0.1:8545")
+from audit import KINDS, REASONS, STATUS, history, identifier, record, timestamp
+from experiments.common import connect, load_contract, send_tx
 
-STATUS_TEXT = {
-    0: "—",
-    1: "已提交",
-    2: "已验证",
-    3: "争议中",
-    4: "已裁决",
-    5: "已过期",
-}
-STATUS_ICON = {0: "⬜", 1: "🟡", 2: "🟢", 3: "🟠", 4: "🔵", 5: "⚫"}
-KIND_TEXT = {1: "ZK 证明", 2: "TEE 报告", 3: "行为检验"}
+st.set_page_config(page_title="VeriAudit · 推理审计", layout="wide")
+st.markdown("""
+<style>
+.block-container {max-width: 1250px; padding-top: 2.7rem;}
+[data-testid="stMetricValue"] {font-size:1.36rem; font-weight:600;}
+[data-testid="stSidebar"] {border-right:1px solid #90a4ae40;}
+h1,h2,h3 {letter-spacing:-.025em;}
+</style>
+""", unsafe_allow_html=True)
+st.title("推理审计")
+st.caption("VeriAudit　 /　 本地开发链　 ·　 声明匹配只核对链上字段。示例摘要由文本生成，未执行真实模型推理。")
+hex32 = Web3.to_hex
+state = st.session_state
+
+try:
+    w3 = connect()
+    c = load_contract(w3)
+    f = c.functions
+    accounts = w3.eth.accounts
+    if len(accounts) < 5 or accounts[0] != f.owner().call():
+        raise RuntimeError("需要包含部署者及另外四个解锁账户的本地节点")
+    owner, publisher, provider, verifier, challenger = accounts[:5]
+    head = w3.eth.get_block("latest")
+    deployment = (c.address, hex32(w3.eth.get_block(0).hash))
+    if state.get("deployment") != deployment:
+        for key in ("current", "pending", "receipt"):
+            state.pop(key, None)
+        state["deployment"] = deployment
+    stake_min = f.minStake().call()
+except (OSError, ValueError, KeyError, RuntimeError, Web3Exception) as exc:
+    st.error(str(exc))
+    st.code("npm run node   # 独立终端运行\nnpm run deploy", language="bash")
+    st.button("重新连接")
+    st.stop()
 
 
-@st.cache_resource
-def get_ctx():
-    abi = json.loads((BASE / "experiments" / "abi.json").read_text(encoding="utf-8"))
-    meta = json.loads((BASE / "experiments" / "contract.json").read_text(encoding="utf-8"))
-    w3 = Web3(Web3.HTTPProvider(RPC_URL))
-    contract = w3.eth.contract(
-        address=Web3.to_checksum_address(meta["address"]), abi=abi)
-    return w3, contract, meta["address"]
+def send(fn, actor, value=0):
+    receipt = send_tx(w3, fn, actor, value=value)
+    state["receipt"] = (fn.fn_name, hex32(receipt.transactionHash), receipt.gasUsed)
+    return receipt
 
 
-def k32(text: str) -> str:
-    return "0x" + Web3.keccak(text=text).hex()
+def commit(fn, actor, value=0, select=None):
+    try:
+        send(fn, actor, value)
+    except (Web3Exception, ValueError, RuntimeError, OSError) as exc:
+        st.error(f"操作未完成 · {exc}")
+        return
+    if select:
+        state["pending"] = hex32(select)
+    st.rerun()
 
 
-def send(w3, fn, acct, value=0):
-    h = fn.transact({"from": acct, "value": value})
-    return w3.eth.wait_for_transaction_receipt(h)
+def example():
+    mid = identifier("veriaudit-sample-v1")
+    root = identifier("sample-weights")
+    m = f.getModel(mid).call()
+    if m[0] == bytes(32):
+        send(f.registerModel(mid, root, identifier("sample-manifest"), 1), publisher, stake_min)
+    elif not m[5] or m[0] != root:
+        raise ValueError("样例模型已撤销或登记内容不符，请使用自定义模型")
+    rid = identifier(uuid4().hex)
+    send(f.submitRequest(rid, mid, identifier("input"), identifier("output")), provider)
+    state["pending"] = hex32(rid)
+    send(f.submitEvidence(rid, identifier("sample-evidence"), 3,
+                          (root, 1, 1, 3600, verifier)), verifier)
+    send(f.verifyRequest(rid), provider)
 
 
-def status_badge(s: int) -> str:
-    return f"{STATUS_ICON.get(s, '')} {STATUS_TEXT.get(s, str(s))}"
+def registry():
+    st.subheader("登记模型版本")
+    st.caption("每个版本使用唯一标识。填写清单和模型根的原文或 0x 开头的 32 字节值。")
+    name = st.text_input("模型标识", "qwen3-0.6b-v1")
+    mid = identifier(name)
+    model = f.getModel(mid).call()
+    if model[0] == bytes(32):
+        version = st.number_input("版本", 1, 2**32 - 1, 1)
+        root = st.text_input("模型根", "weights-root-" + name)
+        manifest = st.text_input("清单", "manifest-" + name)
+        amount = st.number_input("发布质押（ETH）", min_value=0.01, value=0.01, step=0.01)
+        if st.button("登记模型", type="primary"):
+            commit(f.registerModel(mid, identifier(root), identifier(manifest), version),
+                   publisher, w3.to_wei(amount, "ether"))
+    else:
+        st.write(f"版本 {model[6]} · {'有效' if model[5] else '已撤销'} · 质押 {w3.from_wei(model[4], 'ether')} ETH")
+        st.code(f"ID  {hex32(mid)}\n根  {hex32(model[0])}\n清单  {hex32(model[1])}\n发布者  {model[2]}")
+        if model[5] and model[2] == publisher and st.checkbox("确认永久停用此版本"):
+            if st.button("撤销模型"):
+                commit(f.revokeModel(mid), publisher)
+        if model[5]:
+            st.divider()
+            st.subheader("新建请求")
+            req = st.text_input("新请求标识", "request-" + uuid4().hex[:12], key="new_name")
+            left, right = st.columns(2)
+            prompt = left.text_input("输入或输入哈希", "input")
+            output = right.text_input("输出或输出哈希", "output")
+            if st.button("提交请求", type="primary"):
+                rid = identifier(req)
+                commit(f.submitRequest(rid, mid, identifier(prompt), identifier(output)),
+                       provider, select=rid)
 
 
-# ============================================================
-st.set_page_config(page_title="VeriAudit · 可验证 AI 推理审计", layout="wide")
+def evidence_form(rid, model):
+    st.subheader("提交证据")
+    st.caption("每条请求只接收一份证据。提交后可发起挑战，无法覆盖原记录。")
+    digest = st.text_input("证据内容或摘要", key="digest-" + hex32(rid))
+    root = st.text_input("证据声明的模型根", hex32(model["root"]), key="root-" + hex32(rid))
+    a, b = st.columns(2)
+    kind = a.selectbox("证据类型", (3, 1, 2), format_func=KINDS.__getitem__)
+    skew = b.number_input("最大时间偏差（秒）", 1, 86400, 3600)
+    coverage = a.multiselect("覆盖范围", ["前向", "采样", "工具调用"], ["前向"])
+    env = b.multiselect("执行环境", ["原生", "TEE", "ZK"], ["原生"])
+    if st.button("提交证据", disabled=not f.verifiers(verifier).call() or not digest.strip() or not env or not coverage, type="primary"):
+        cov = sum({"前向": 1, "采样": 2, "工具调用": 4}[x] for x in coverage)
+        flags = sum({"原生": 1, "TEE": 2, "ZK": 4}[x] for x in env)
+        scope = (identifier(root), cov, flags, skew, verifier)
+        commit(f.submitEvidence(rid, identifier(digest), kind, scope), verifier)
 
-w3, c, addr = get_ctx()
-acct = w3.eth.accounts[0]
 
-st.title("VeriAudit")
-st.caption("可验证 AI 推理的区块链审计原型 · 模型登记 / 请求留痕 / 证据核验 / 争议仲裁")
-
-# ---------------- 侧栏：链状态 ----------------
-with st.sidebar:
-    st.header("链状态")
-    st.metric("区块高度", w3.eth.block_number)
-    st.write("合约地址")
-    st.code(addr, language=None)
-    st.write("默认账户")
-    st.code(acct, language=None)
-    st.divider()
-    st.caption("流程：登记模型 → 提交请求 → 提交证据 → 核验 → 争议")
-
-    if st.button("▶ 一键演示完整流程", use_container_width=True):
-        try:
-            model_id = k32("qwen3-0.6b-v1")
-            root = k32("weights-root-qwen3-0.6b")
-            manifest = k32("manifest-v1")
-
-            m = c.functions.getModel(model_id).call()
-            if not m[5]:
-                r = send(w3, c.functions.registerModel(model_id, root, manifest, 1),
-                         acct, value=w3.to_wei(0.01, "ether"))
-                st.sidebar.success(f"模型已登记 · gas {r.gasUsed}")
-
-            rid = k32("demo-request-001")
-            if c.functions.getRequest(rid).call()[6] == 0:
-                send(w3, c.functions.submitRequest(
-                    rid, model_id, k32("input-demo"), k32("output-demo")), acct)
-
-            ev = c.functions.getEvidence(rid).call()
-            if not ev[5]:
-                scope = (root, 1, 1, 3600, acct)
-                send(w3, c.functions.submitEvidence(
-                    rid, k32("evidence-demo"), 3, scope), acct)
-
-            r = send(w3, c.functions.verifyRequest(rid), acct)
-            st.sidebar.success(f"核验通过 · gas {r.gasUsed}")
-            st.session_state["rid"] = rid
-        except Exception as e:
-            st.sidebar.error(f"演示失败：{e}")
-
-# ---------------- 主区 ----------------
-tab1, tab2, tab3, tab4, tab5 = st.tabs(
-    ["① 模型登记", "② 请求与证据", "③ 核验", "④ 争议", "⑤ 审计查询"])
-
-# ============ ① 模型登记 ============
-with tab1:
-    st.subheader("模型登记")
-    st.caption("发布者把模型根与清单哈希写进链上，并质押保证金。")
-    col1, col2 = st.columns(2)
-    with col1:
-        model_name = st.text_input("模型标识", "qwen3-0.6b-v1", key="m_name")
-        version = st.number_input("版本号", min_value=1, value=1, key="m_ver")
-    with col2:
-        stake = st.number_input("质押 (ETH)", min_value=0.01, value=0.01,
-                                step=0.01, key="m_stake")
-        st.caption("模型根 = keccak('weights-root-' + 模型标识)")
-
-    model_id = k32(model_name)
-    root = k32(f"weights-root-{model_name}")
-    manifest = k32(f"manifest-{model_name}")
-
-    if st.button("登记模型", key="btn_reg"):
-        try:
-            r = send(w3, c.functions.registerModel(model_id, root, manifest, int(version)),
-                     acct, value=w3.to_wei(stake, "ether"))
-            st.success(f"登记成功 · 交易 {r.transactionHash.hex()[:18]}… · gas {r.gasUsed}")
-            st.session_state.setdefault("models", []).append(model_name)
-        except Exception as e:
-            st.error(f"登记失败：{e}")
-
-    st.divider()
-    st.subheader("当前模型")
-    m = c.functions.getModel(model_id).call()
+def details(rid):
+    data = record(w3, c, rid, 0, head)
+    request = data["snapshot"]["request"]
+    evidence = data["snapshot"]["evidence"]
+    model = data["snapshot"]["model"]
+    dispute_info = data["snapshot"]["dispute"]
+    status = request['status']
+    closed = head.timestamp > request['deadline']
+    reason = data["scopeError"]
+    label = STATUS[status]
+    if status == 1:
+        label = "待标记过期" if closed else "待交证"
+        if evidence["exists"]:
+            label = "声明不符" if reason else "待核验"
+    window = "已关闭" if closed or status >= 3 else f"{request['deadline'] - head.timestamp} 秒"
     cols = st.columns(4)
-    cols[0].metric("状态", "激活" if m[5] else "未登记")
-    cols[1].metric("版本", m[6])
-    cols[2].metric("质押 (ETH)", round(w3.from_wei(m[4], "ether"), 4))
-    cols[3].metric("登记时间", m[3] if m[3] else "—")  # 区块时间戳（秒）
-    st.code(f"modelId  : {model_id}\nroot     : {m[0].hex()}\nmanifest : {m[1].hex()}", language=None)
+    for col, title, value in zip(cols, ["请求状态", "模型版本", "证据类型", "挑战窗口"],
+                                 [label, f"v{model['version']}", KINDS[evidence['kind']], window]):
+        col.metric(title, value)
+    if status == 1 and evidence['exists'] and closed and reason:
+        st.warning("挑战期已结束，声明不匹配。可终结请求并保留原证据。")
+        if st.button("标记拒绝"):
+            commit(f.rejectRequest(rid), provider)
+    st.caption(f"请求截止于 {timestamp(request['deadline'])}　 ·　 按最新区块时间计算")
+    st.code(hex32(rid), language=None)
+    flow, dispute, export = st.tabs(["证据与核验", "争议处理", "记录与导出"])
+    with flow:
+        with st.expander("请求输入与输出摘要"):
+            st.code(f"模型 ID  {hex32(request['modelId'])}\n服务商  {request['provider']}\n"
+                    f"输入  {hex32(request['inputHash'])}\n输出  {hex32(request['outputHash'])}",
+                    language=None)
+        if evidence['exists']:
+            scope = evidence['scope']
+            if reason:
+                st.warning(REASONS.get(reason, reason))
+            else:
+                st.success("声明域检查通过" if status != 1 else "预检通过，等待提交核验交易")
+            st.table([
+                {"检查项": "模型根", "要求": hex32(model['root']), "实际": hex32(scope['modelRoot'])},
+                {"检查项": "覆盖位图", "要求": "含前向位 1，合法位 1/2/4", "实际": str(scope['coverage'])},
+                {"检查项": "执行环境", "要求": "原生 1 / TEE 2 / ZK 4，可组合", "实际": str(scope['env'])},
+                {"检查项": "交证偏差", "要求": f"≤ {min(scope['maxSkew'], request['deadline']-request['submittedAt'])} 秒", "实际": f"{evidence['submittedAt']-request['submittedAt']} 秒"},
+            ])
+            st.code("证据摘要  " + hex32(evidence["digest"]), language=None)
+            st.caption(f"提交者 {evidence['submitter']} · {timestamp(evidence['submittedAt'])}")
+            if status == 1 and st.button("执行核验", type="primary", disabled=bool(reason)):
+                commit(f.verifyRequest(rid), provider)
+        elif status == 1 and not closed:
+            evidence_form(rid, model)
+        elif status == 1:
+            if st.button("标记过期"):
+                commit(f.expireRequest(rid), provider)
+        else:
+            st.info("该请求未提交证据")
+    with dispute:
+        if status in (1, 2) and not closed:
+            amount = st.number_input("挑战质押（ETH）", min_value=0.01, value=0.01, step=0.01)
+            if st.button("发起挑战"):
+                commit(f.openDispute(rid), challenger, w3.to_wei(amount, "ether"))
+        elif status in (3, 4, 6):
+            st.write(f"挑战者 {dispute_info['challenger']} · 质押 {w3.from_wei(dispute_info['stake'], 'ether')} ETH")
+            if status == 3:
+                st.caption("仲裁截止于 " + timestamp(dispute_info['deadline']))
+                if head.timestamp > dispute_info['deadline']:
+                    if st.button("退还挑战金"):
+                        commit(f.refundDispute(rid), challenger)
+                else:
+                    verdict = st.radio("仲裁结论", ["服务商有责", "挑战不成立"], index=None)
+                    if st.button("确认裁决", disabled=verdict is None):
+                        commit(f.resolveDispute(rid, verdict == "服务商有责"), owner)
+            elif status == 6:
+                st.info("仲裁超时，挑战金已退回。")
+            else:
+                payout = next(x["args"]["payout"] for x in data["events"] if x["event"] == "DisputeResolved")
+                st.write("服务商有责，挑战者收款" if dispute_info['providerFault'] else "挑战不成立，发布者收款")
+                st.metric("结算金额（ETH）", str(w3.from_wei(payout, "ether")))
+                st.caption(f"模型当前质押 {w3.from_wei(model['stake'], 'ether')} ETH · 结算额不含 Gas")
+        else:
+            st.info("挑战窗口已关闭")
+    with export:
+        for event in data["events"]:
+            st.write(f"区块 {event['block']}　 {event['action']}")
+            st.caption(f"{timestamp(event['timestamp'])} · {event['gasUsed']:,} Gas · {event['sender']}")
+            st.code(event["transaction"], language=None)
+        raw = json.dumps(data, ensure_ascii=False, indent=2, default=hex32)
+        st.download_button("下载审计记录", raw, hex32(rid) + ".json", "application/json")
+        with st.expander("查看链上原始字段"):
+            st.json(raw)
 
-# ============ ② 请求与证据 ============
-with tab2:
-    st.subheader("请求留痕")
-    col1, col2 = st.columns(2)
-    with col1:
-        req_name = st.text_input("请求标识", "request-001", key="r_name")
-        in_text = st.text_input("输入摘要", "input-demo", key="r_in")
-    with col2:
-        model_name2 = st.text_input("所属模型", "qwen3-0.6b-v1", key="r_model")
-        out_text = st.text_input("输出摘要", "output-demo", key="r_out")
 
-    rid = k32(req_name)
-    if st.button("提交请求", key="btn_req"):
-        try:
-            r = send(w3, c.functions.submitRequest(
-                rid, k32(model_name2), k32(in_text), k32(out_text)), acct)
-            st.success(f"请求已上链 · gas {r.gasUsed} · {rid[:18]}…")
-            st.session_state["rid"] = rid
-        except Exception as e:
-            st.error(f"提交失败：{e}")
+def workspace():
+    st.sidebar.header("VeriAudit")
+    st.sidebar.caption(f"Hardhat　 /　31337　 /　区块 {head.number}")
+    st.sidebar.code(c.address, language=None)
+    with st.sidebar.expander("本地操作账户"):
+        for role, account in zip(["仲裁者", "发布者", "服务商", "验证者", "挑战者"], accounts):
+            st.caption(role)
+            st.code(account, language=None)
+    with st.sidebar.expander("验证者授权"):
+        authorized = f.verifiers(verifier).call()
+        st.caption("由部署账户管理本地验证者。撤权仅影响新证据。")
+        st.code(verifier, language=None)
+        if st.button("撤销验证权限" if authorized else "授权验证者"):
+            commit(f.setVerifier(verifier, not authorized), owner)
+    if st.sidebar.button("创建匹配样例", use_container_width=True, disabled=not authorized):
+        example()
+        st.rerun()
+    if not authorized:
+        st.sidebar.warning("当前验证者未授权，请由合约所有者授权。")
+    st.sidebar.button("刷新链上状态", use_container_width=True)
+    if "receipt" in state:
+        fn, tx, gas = state.pop("receipt")
+        st.success(f"{fn} 已确认 · {gas:,} Gas")
+        st.code(tx, language=None)
 
-    st.divider()
-    st.subheader("证据提交（含声明域 Scope）")
-    st.caption("声明域决定这份证据能证明什么——模型根、覆盖范围、执行环境、时间偏差。")
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        ev_name = st.text_input("对应请求标识", "request-001", key="e_req")
-        ev_digest = st.text_input("证据摘要", "evidence-demo", key="e_digest")
-    with col2:
-        kind = st.selectbox("证据类型", [1, 2, 3],
-                            format_func=lambda x: KIND_TEXT[x], key="e_kind")
-        coverage = st.multiselect("覆盖范围", ["前向", "采样", "工具调用"],
-                                  default=["前向"], key="e_cov")
-    with col3:
-        env = st.multiselect("执行环境", ["原生", "TEE", "ZK"],
-                             default=["原生"], key="e_env")
-        max_skew = st.number_input("最大时间偏差 (秒)", min_value=1, value=3600,
-                                   key="e_skew")
+    if "pending" in state:
+        state.pop("new_name", None)
+        state["current"] = state.pop("pending")
+        state["section"] = "请求审计"
+    section = st.radio("工作区", ["请求审计", "模型与新请求"], horizontal=True,
+                       label_visibility="collapsed", key="section")
+    if section == "模型与新请求":
+        registry()
+        return
+    with st.sidebar.form("lookup"):
+        query = st.text_input("请求名称或完整 ID")
+        if st.form_submit_button("查询请求"):
+            candidate = identifier(query)
+            if not f.getRequest(candidate).call()[6]:
+                st.error("未找到此请求")
+            else:
+                state["current"] = hex32(candidate)
+                st.rerun()
+    recent = list(islice(history(c, 0, head.number), 30))
+    if not recent and "current" not in state:
+        st.info("暂无请求。可以创建匹配样例，或在「模型与新请求」登记模型。")
+        return
+    current = state.get("current")
+    if current and not f.getRequest(identifier(current)).call()[6]:
+        state.pop("current", None)
+        current = None
+        if not recent:
+            st.info("链上暂无请求")
+            return
+    if current and current not in recent:
+        recent.insert(0, current)
+    rid = st.selectbox("最近请求 · 最新 30 条", recent, key="current",
+                       format_func=lambda x: x[:14] + "…" + x[-8:])
+    details(identifier(rid))
 
-    cov_bits = {"前向": 1, "采样": 2, "工具调用": 4}
-    env_bits = {"原生": 1, "TEE": 2, "ZK": 4}
-    cov_mask = sum(cov_bits[x] for x in coverage)
-    env_mask = sum(env_bits[x] for x in env)
 
-    if st.button("提交证据", key="btn_ev"):
-        try:
-            scope = (k32(f"weights-root-{model_name2}"), cov_mask, env_mask,
-                     int(max_skew), acct)
-            r = send(w3, c.functions.submitEvidence(
-                k32(ev_name), k32(ev_digest), int(kind), scope), acct)
-            st.success(f"证据已提交 · gas {r.gasUsed}")
-        except Exception as e:
-            st.error(f"提交失败：{e}")
-
-# ============ ③ 核验 ============
-with tab3:
-    st.subheader("声明域核验")
-    st.caption("检查证据的 modelRoot / coverage / env / maxSkew 是否与请求一致。")
-    q = st.text_input("要核验的请求标识", "request-001", key="v_req")
-    qid = k32(q)
-    r = c.functions.getRequest(qid).call()
-    st.write(f"当前状态：{status_badge(r[6])}")
-
-    if st.button("执行核验", key="btn_verify"):
-        try:
-            rec = send(w3, c.functions.verifyRequest(qid), acct)
-            st.success(f"核验通过 · gas {rec.gasUsed}")
-        except Exception as e:
-            st.error(f"核验被拒：{e}")
-
-    st.divider()
-    st.subheader("请求详情")
-    st.code(
-        f"modelId    : {r[0].hex()}\n"
-        f"inputHash  : {r[1].hex()}\n"
-        f"outputHash : {r[2].hex()}\n"
-        f"provider   : {r[3]}\n"
-        f"deadline   : {r[5]}\n"
-        f"status     : {STATUS_TEXT.get(r[6], r[6])}\n"
-        f"evidence   : {r[7].hex()}",
-        language=None)
-
-# ============ ④ 争议 ============
-with tab4:
-    st.subheader("争议仲裁")
-    col1, col2 = st.columns(2)
-    with col1:
-        d_req = st.text_input("争议请求标识", "request-002", key="d_req")
-        d_stake = st.number_input("挑战质押 (ETH)", min_value=0.01, value=0.01,
-                                  step=0.01, key="d_stake")
-        if st.button("发起挑战", key="btn_dispute"):
-            try:
-                rec = send(w3, c.functions.openDispute(k32(d_req)), acct,
-                           value=w3.to_wei(d_stake, "ether"))
-                st.success(f"挑战已发起 · gas {rec.gasUsed}")
-            except Exception as e:
-                st.error(f"发起失败：{e}")
-    with col2:
-        fault = st.checkbox("裁定服务商有责", value=True, key="d_fault")
-        if st.button("仲裁裁决", key="btn_resolve"):
-            try:
-                rec = send(w3, c.functions.resolveDispute(k32(d_req), fault), acct)
-                st.success(f"裁决完成 · gas {rec.gasUsed}")
-            except Exception as e:
-                st.error(f"裁决失败：{e}")
-
-    st.divider()
-    d = c.functions.getDispute(k32(d_req)).call()
-    if d[0] != "0x" + "0" * 40:
-        st.code(
-            f"challenger   : {d[0]}\nstake        : {w3.from_wei(d[1], 'ether')} ETH\n"
-            f"deadline     : {d[3]}\nresolved     : {d[4]}\nproviderFault: {d[5]}",
-            language=None)
-
-# ============ ⑤ 审计查询 ============
-with tab5:
-    st.subheader("审计查询")
-    st.caption("输入请求标识，查看链上记录与证据状态。")
-    q = st.text_input("请求标识", "request-001", key="q_req")
-    qid = k32(q)
-
-    r = c.functions.getRequest(qid).call()
-    ev = c.functions.getEvidence(qid).call()
-    d = c.functions.getDispute(qid).call()
-
-    cols = st.columns(4)
-    cols[0].metric("请求状态", STATUS_TEXT.get(r[6], "—"))
-    cols[1].metric("证据类型", KIND_TEXT.get(ev[1], "—"))
-    cols[2].metric("证据存在", "是" if ev[5] else "否")
-    cols[3].metric("争议", "有" if d[0] != "0x" + "0" * 40 else "无")
-
-    st.write("**证据声明域**")
-    st.code(
-        f"modelRoot : {ev[2][0].hex()}\n"
-        f"coverage  : {ev[2][1]}  (1=前向 2=采样 4=工具)\n"
-        f"env       : {ev[2][2]}  (1=原生 2=TEE 4=ZK)\n"
-        f"maxSkew   : {ev[2][3]} 秒\n"
-        f"verifier  : {ev[2][4]}",
-        language=None)
-
-    st.write("**请求记录**")
-    st.code(
-        f"modelId    : {r[0].hex()}\n"
-        f"inputHash  : {r[1].hex()}\n"
-        f"outputHash : {r[2].hex()}\n"
-        f"provider   : {r[3]}\n"
-        f"submitted  : {r[4]}\n"
-        f"deadline   : {r[5]}\n"
-        f"status     : {STATUS_TEXT.get(r[6], r[6])}",
-        language=None)
+try:
+    workspace()
+except (ValueError, RuntimeError, Web3Exception, OSError) as exc:
+    st.error(f"操作未完成 · {exc}")
+    st.caption("刷新链上状态后可从已有记录继续。节点重置后请重新部署。")
