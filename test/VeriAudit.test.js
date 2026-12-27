@@ -117,7 +117,7 @@ describe("VeriAudit 基础流程", function () {
       const sig = await signEvidence(rid, ethers.id("ev"), KIND_TEE, s);
       await expect(
         c.connect(chal).submitEvidence(rid, ethers.id("ev"), KIND_TEE, s, sig)
-      ).to.be.revertedWith("not verifier");
+      ).to.be.revertedWith("unauthorized verifier");
     });
 
     it("modelRoot 不匹配时提交被拒", async function () {
@@ -216,8 +216,6 @@ describe("VeriAudit 基础流程", function () {
     it("裁定服务商有责：需欺诈报告且罚没一半", async function () {
       await submitReport(true);
       await c.connect(chal).openDispute(rid, { value: STAKE });
-      await expect(c.resolveDispute(rid, true)).to.be.revertedWith("dispute active");
-      await increaseTime(3601);
       const stakeBefore = (await c.getModel(ID)).stake;
       await c.resolveDispute(rid, true);
       const r = await c.getRequest(rid);
@@ -231,13 +229,11 @@ describe("VeriAudit 基础流程", function () {
 
     it("无欺诈报告不能判有责", async function () {
       await c.connect(chal).openDispute(rid, { value: STAKE });
-      await increaseTime(3601);
       await expect(c.resolveDispute(rid, true)).to.be.revertedWith("no fraud report");
     });
 
     it("裁定误报：挑战者损失质押", async function () {
       await c.connect(chal).openDispute(rid, { value: STAKE });
-      await increaseTime(3601);
       await c.resolveDispute(rid, false);
       const d = await c.getDispute(rid);
       expect(d.providerFault).to.equal(false);

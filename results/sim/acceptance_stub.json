@@ -1,10 +1,10 @@
 {
   "schema": "veriaudit.acceptance.v1",
-  "run_id": "1798396643029",
+  "run_id": "1798398523470",
   "mode": "stub",
-  "started_at": 1798396643,
-  "finished_at": 1798396647,
-  "elapsed_s": 4.26,
+  "started_at": 1798398523,
+  "finished_at": 1798398527,
+  "elapsed_s": 4.21,
   "rpc_url": "http://127.0.0.1:18545",
   "contract_address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
   "model_a_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
@@ -55,17 +55,17 @@
         {
           "name": "evidence_stored",
           "ok": true,
-          "detail": "digest=0x53be1434c5c3..."
+          "detail": "digest=0x96b50ebcc495..."
         },
         {
           "name": "request_verified",
           "ok": true,
-          "detail": "status=2 evidenceDigest=0x53be1434c5c3..."
+          "detail": "status=2 evidenceDigest=0x96b50ebcc495..."
         },
         {
           "name": "audit_report_digest_consistent:honest",
           "ok": true,
-          "detail": "digest=0x8720113a6b33..."
+          "detail": "digest=0xe01b4ddf6b49..."
         },
         {
           "name": "audit_report_signature:honest",
@@ -85,7 +85,7 @@
         {
           "name": "audit_report_anchored:honest",
           "ok": true,
-          "detail": "stored=0x8720113a6b33... shift=False"
+          "detail": "stored=0xe01b4ddf6b49... shift=False"
         },
         {
           "name": "audit_report_does_not_downgrade_status",
@@ -96,13 +96,13 @@
       "audits": [
         {
           "tag": "honest",
-          "report_path": "results/sim/reports/audit-1023475a6197ec85.json",
+          "report_path": "results/sim/reports/audit-f929a693d89e4794.json",
           "verdict": "no_shift_detected",
           "mmd2": -0.140655,
           "p_value": 0.958042,
           "negative_control_p": 0.643357,
           "negative_control_verdict": "no_shift_detected",
-          "digest": "0x8720113a6b331ac24734be277f7b614c3fe7295d210d8c9529a1428a2562c752",
+          "digest": "0xe01b4ddf6b49e74942b1417fac0b2979e7e7d5d0d0a76da37a705cc62a8e49cc",
           "config": {
             "prompts": [
               "用一句话解释什么是哈希。",
@@ -125,40 +125,40 @@
       ],
       "txs": [
         {
-          "label": "registerModel:0xf37fca9b",
-          "tx": "b311964ebb351fd2e9142d1e96c5595f1101e5a286005d174d06b4ff642e81f9",
-          "gas": 138582,
-          "block": 4
-        },
-        {
-          "label": "setProvider:0xf37fca9b",
-          "tx": "cc8c8b144ca0a82f12849fffa9c2439489dd09e9931b0380a5343507f686ce1d",
-          "gas": 48914,
+          "label": "registerModel:0xddb29777",
+          "tx": "eeb945c932900e0263dfc0b5099d030aa43ba2a6bc9899ee3d607134e43f24c3",
+          "gas": 138261,
           "block": 5
         },
         {
-          "label": "submitRequest:honest",
-          "tx": "7367bd0895fd2c30d41ef10f500e3ba62dcc1c7716a8fe9876f1e8382f2b6b57",
-          "gas": 148175,
+          "label": "setProvider:0xddb29777",
+          "tx": "550b54af48207cb51a1874a513f44ff2d6d7e4cc33ce9f0f4b7787736def4da5",
+          "gas": 48914,
           "block": 6
         },
         {
-          "label": "submitEvidence:0xc648bd2b",
-          "tx": "ade5ca872a4ae8248084367cc2610e97bc4a815f9b855692c30b0daa911a3384",
-          "gas": 168101,
+          "label": "submitRequest:honest",
+          "tx": "78fb9ea40ca10d04665a5ebd72ee20f5adbbe6899b21ce24cec88bb7a3b760c6",
+          "gas": 148175,
           "block": 7
         },
         {
-          "label": "verifyRequest:honest",
-          "tx": "e475d6e537d39568bcaf78e954077e35a3cabe01090e61d6cd412b4390275ef5",
-          "gas": 73141,
+          "label": "submitEvidence:0x6cd31fe7",
+          "tx": "2440377c8935df8e620bd80eaf87332ba5ed34f4c1469363b1f903037c700f65",
+          "gas": 166138,
           "block": 8
         },
         {
-          "label": "submitAuditReport:honest",
-          "tx": "d1e92533bdd11d3fa7e753cd71c87b721bd8c4d4ba41e3ff477e74783172653a",
-          "gas": 156190,
+          "label": "verifyRequest:honest",
+          "tx": "5747b37a7a2e597109150e638c8ebeb572b443074aee3d0684e3a7047dded7da",
+          "gas": 69890,
           "block": 9
+        },
+        {
+          "label": "submitAuditReport:honest",
+          "tx": "c00b519e434ba22a43cba7f395524fdc5dfd137b0ada9e4a77014b4471bdd2cc",
+          "gas": 156178,
+          "block": 10
         }
       ],
       "notes": [],
@@ -195,12 +195,12 @@
         {
           "name": "non_whitelisted_provider_evidence_rejected",
           "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'"
         },
         {
           "name": "attacker_self_declared_verifier_rejected",
           "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'"
         },
         {
           "name": "request_not_verified_by_forgery",
@@ -210,7 +210,7 @@
         {
           "name": "audit_report_digest_consistent:swap",
           "ok": true,
-          "detail": "digest=0x792db3ea6350..."
+          "detail": "digest=0x9daf8c74374d..."
         },
         {
           "name": "audit_report_signature:swap",
@@ -230,7 +230,7 @@
         {
           "name": "audit_report_anchored:swap",
           "ok": true,
-          "detail": "stored=0x792db3ea6350... shift=True"
+          "detail": "stored=0x9daf8c74374d... shift=True"
         },
         {
           "name": "audit_report_alone_does_not_verify",
@@ -241,11 +241,6 @@
           "name": "dispute_opened:swap",
           "ok": true,
           "detail": "status=3 challenger=0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc"
-        },
-        {
-          "name": "resolve_before_deadline_rejected:swap",
-          "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", 'data': '0x"
         },
         {
           "name": "resolved_status:swap",
@@ -265,19 +260,19 @@
         {
           "name": "challenger_rewarded:swap",
           "ok": true,
-          "detail": "challenger balance delta=4796767673380080"
+          "detail": "challenger balance delta=4799648862158432"
         }
       ],
       "audits": [
         {
           "tag": "swap",
-          "report_path": "results/sim/reports/audit-8d9fadfee2c33aa6.json",
+          "report_path": "results/sim/reports/audit-f30ad48e6bf17eb9.json",
           "verdict": "shift_detected",
           "mmd2": 0.245474,
           "p_value": 0.000999,
           "negative_control_p": 0.643357,
           "negative_control_verdict": "no_shift_detected",
-          "digest": "0x792db3ea6350920360000ba32538aaff2054ec1043bcb6feebed2da4f49481ec",
+          "digest": "0x9daf8c74374db85c8af6ead32840eb24ef6246caa9ddac55d133c6dc0a7d29b5",
           "config": {
             "prompts": [
               "用一句话解释什么是哈希。",
@@ -300,45 +295,45 @@
       ],
       "txs": [
         {
-          "label": "registerModel:0x785f15dc",
-          "tx": "576efc44357b22730e94eeb6cec474cdd3cfd223937c2c45feb92e5c2603458d",
-          "gas": 138582,
-          "block": 10
-        },
-        {
-          "label": "setProvider:0x785f15dc",
-          "tx": "233345555115da8ded64a13d629057780058b3d077f91c970f59d8b198af0c42",
-          "gas": 48914,
+          "label": "registerModel:0x170350af",
+          "tx": "692350e6763fdf9456bfae362c3e7b7da79afcd79041d58886ce3616df63d7db",
+          "gas": 138249,
           "block": 11
         },
         {
-          "label": "registerModel:0xb1000033",
-          "tx": "6ba29c4349fada50be38b6f032e3306cbc621a5ea3d5a6ce707bffcd6cae56ef",
-          "gas": 138558,
+          "label": "setProvider:0x170350af",
+          "tx": "e6105daf1a744cbaf24de22c56b98ad58710a4d7e6d4a5ba67b0a605deda07c4",
+          "gas": 48914,
           "block": 12
         },
         {
-          "label": "submitRequest:swap",
-          "tx": "6645ea30c873ca4c2bd68a76fee18e393e605425e4ec17d927a5cd3d2919b960",
-          "gas": 148175,
+          "label": "registerModel:0x472510f7",
+          "tx": "5118f3a7d20c692940621f1ad95cbcba5c9b232de3fdf558e5edff1f5529ccc9",
+          "gas": 138261,
           "block": 13
         },
         {
-          "label": "submitAuditReport:swap",
-          "tx": "952ba9450172231a6b8daabb8b6168ab532afae2387f0a85a8882d9c8faecf84",
-          "gas": 156024,
+          "label": "submitRequest:swap",
+          "tx": "750ba9b4c44caa3cba21fd1046f1f74d2cd29e7d526ef07b196486ac8a462c0d",
+          "gas": 148175,
           "block": 14
         },
         {
-          "label": "openDispute:swap",
-          "tx": "5c2fe10a4437607b066ebe9c059241f1a4239338f9083c4cd930ced3cdf0cda8",
-          "gas": 178555,
+          "label": "submitAuditReport:swap",
+          "tx": "167202437ec418fb2843e515bc99c77a7ff8e71748b6fa6d9954d767c33a3c6e",
+          "gas": 156053,
           "block": 15
         },
         {
+          "label": "openDispute:swap",
+          "tx": "78e4b5595b74eea083406df4abeb6d85b1e914cf8cfabe7348abd7a3224bbdc6",
+          "gas": 178704,
+          "block": 16
+        },
+        {
           "label": "resolveDispute:swap",
-          "tx": "e0edcf27376eb10d8ce7d53079b14ec0de905df7062c47417d6d89893bce2c2d",
-          "gas": 61023,
+          "tx": "192b478531ded2655bd243911d3fc16c36d45cd0492e72ade5b0a300a8753168",
+          "gas": 61046,
           "block": 17
         }
       ],
@@ -346,7 +341,7 @@
       "error": null,
       "traceback": null,
       "failed_checks": [],
-      "elapsed_s": 0.64
+      "elapsed_s": 0.62
     },
     {
       "id": "S2",
@@ -371,12 +366,12 @@
         {
           "name": "non_whitelisted_provider_evidence_rejected",
           "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'"
         },
         {
           "name": "attacker_self_declared_verifier_rejected",
           "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'"
         },
         {
           "name": "request_not_verified_by_forgery",
@@ -386,7 +381,7 @@
         {
           "name": "audit_report_digest_consistent:template",
           "ok": true,
-          "detail": "digest=0xcf99c889637d..."
+          "detail": "digest=0x45d08a49d12d..."
         },
         {
           "name": "audit_report_signature:template",
@@ -406,7 +401,7 @@
         {
           "name": "audit_report_anchored:template",
           "ok": true,
-          "detail": "stored=0xcf99c889637d... shift=True"
+          "detail": "stored=0x45d08a49d12d... shift=True"
         },
         {
           "name": "audit_report_alone_does_not_verify",
@@ -417,11 +412,6 @@
           "name": "dispute_opened:template",
           "ok": true,
           "detail": "status=3 challenger=0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc"
-        },
-        {
-          "name": "resolve_before_deadline_rejected:template",
-          "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", 'data': '0x"
         },
         {
           "name": "resolved_status:template",
@@ -441,19 +431,19 @@
         {
           "name": "challenger_rewarded:template",
           "ok": true,
-          "detail": "challenger balance delta=4811720522055715"
+          "detail": "challenger balance delta=4811546993599760"
         }
       ],
       "audits": [
         {
           "tag": "template",
-          "report_path": "results/sim/reports/audit-88e3f3892980dc11.json",
+          "report_path": "results/sim/reports/audit-63e9d3f9f7e47761.json",
           "verdict": "shift_detected",
           "mmd2": 0.294161,
           "p_value": 0.000999,
           "negative_control_p": 0.643357,
           "negative_control_verdict": "no_shift_detected",
-          "digest": "0xcf99c889637d005d6829ce3c3034d2e1478e68c8172788bf62e04640927db7b1",
+          "digest": "0x45d08a49d12d993414a376efb6eaae068ae5439ef53921b841e8735c3eebc853",
           "config": {
             "prompts": [
               "用一句话解释什么是哈希。",
@@ -476,40 +466,40 @@
       ],
       "txs": [
         {
-          "label": "registerModel:0x7125e7f8",
-          "tx": "e499405e9ada462f65c79a56932085e9530ebc5d3db5bfa814f40e26007fcf52",
-          "gas": 138582,
+          "label": "registerModel:0x2027300d",
+          "tx": "00e19e26dc596d5247b488c136fcdbed8f067323654f20124f5bf478649fad88",
+          "gas": 138261,
           "block": 18
         },
         {
-          "label": "setProvider:0x7125e7f8",
-          "tx": "925cfdffdc3779274636fb6736277191193dc5207725cd82452ad534a17912fb",
+          "label": "setProvider:0x2027300d",
+          "tx": "8cfe18a5a0be514a909daa4111bd03d9a91b67d64899f8dc20bbe4f64e330a23",
           "gas": 48914,
           "block": 19
         },
         {
           "label": "submitRequest:template",
-          "tx": "955d7ec256e91b8b4527fdb160e0d3c536f00b3db195a4c84864ca682ae856dd",
+          "tx": "0eb2f67cf6e7e46db3157fbc2a6a15f19c3970e54a54e4e5c55f89f80d9ec053",
           "gas": 148175,
           "block": 20
         },
         {
           "label": "submitAuditReport:template",
-          "tx": "ec18a1c771be646ec6ae5db2a5921b3d2494983b42a55013ccbac7b5bd525402",
-          "gas": 156012,
+          "tx": "03f53235bb3c066055b810c0958021463a4beebcd7f744f610a9dcd96c6e3999",
+          "gas": 156036,
           "block": 21
         },
         {
           "label": "openDispute:template",
-          "tx": "b9de48a68a41ea47e8fe98e0519f16b4c79dcd2b04c919a79999fffc5ebb3058",
-          "gas": 178555,
+          "tx": "c9a78a9044f933c5b42651ac7584d17e10b74fa2a420ad53bf49f0d133e667c1",
+          "gas": 178704,
           "block": 22
         },
         {
           "label": "resolveDispute:template",
-          "tx": "4a51d9c130094cdd0dbcc643868a49f1590ddf9ef1d2d4d6d5f7fd40d5bd416d",
-          "gas": 61023,
-          "block": 24
+          "tx": "c534b2e61239f197f67324c12d0091f9f6ded51dffb8fac0e19eca97e5bdc2d7",
+          "gas": 61046,
+          "block": 23
         }
       ],
       "notes": [],
@@ -541,12 +531,12 @@
         {
           "name": "non_whitelisted_provider_evidence_rejected",
           "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'"
         },
         {
           "name": "attacker_self_declared_verifier_rejected",
           "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'"
         },
         {
           "name": "request_not_verified_by_forgery",
@@ -556,7 +546,7 @@
         {
           "name": "audit_report_digest_consistent:quantize",
           "ok": true,
-          "detail": "digest=0x6e2f981af398..."
+          "detail": "digest=0x6850d5c449ab..."
         },
         {
           "name": "audit_report_signature:quantize",
@@ -571,7 +561,7 @@
         {
           "name": "audit_report_anchored:quantize",
           "ok": true,
-          "detail": "stored=0x6e2f981af398... shift=False"
+          "detail": "stored=0x6850d5c449ab... shift=False"
         },
         {
           "name": "request_still_not_verified",
@@ -582,11 +572,6 @@
           "name": "dispute_opened:quantize",
           "ok": true,
           "detail": "status=3 challenger=0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc"
-        },
-        {
-          "name": "resolve_before_deadline_rejected:quantize",
-          "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", 'data': '0x"
         },
         {
           "name": "resolved_status:quantize",
@@ -617,13 +602,13 @@
       "audits": [
         {
           "tag": "quantize",
-          "report_path": "results/sim/reports/audit-d591f1c1b52efe9d.json",
+          "report_path": "results/sim/reports/audit-dbc86b4252acdc96.json",
           "verdict": "no_shift_detected",
           "mmd2": -0.02573,
           "p_value": 0.571429,
           "negative_control_p": 0.643357,
           "negative_control_verdict": "no_shift_detected",
-          "digest": "0x6e2f981af39882ceb673654941d6192f6d3b0859328507de5159bc52bee0742c",
+          "digest": "0x6850d5c449ab062ae304800a9dc1b01f4ce53c9525e76d40d162b2f37bfbb50f",
           "config": {
             "prompts": [
               "用一句话解释什么是哈希。",
@@ -646,40 +631,40 @@
       ],
       "txs": [
         {
-          "label": "registerModel:0x1788795c",
-          "tx": "548e6e64f5a90f3a7453ff77f3cad02cf1511fcaa196e11989e0e0178b1cf654",
-          "gas": 138582,
+          "label": "registerModel:0xcf014518",
+          "tx": "7c44e8b60361c74b5447d72d7823284fb118b21d730a64caa909b48744c55860",
+          "gas": 138261,
+          "block": 24
+        },
+        {
+          "label": "setProvider:0xcf014518",
+          "tx": "9213e9b4102af4e284218c638a93c8f2e0c3a8d414ca91068f088250ac8399ae",
+          "gas": 48914,
           "block": 25
         },
         {
-          "label": "setProvider:0x1788795c",
-          "tx": "02932dd73614cd8520892d64e0fb3de419ddb4637afa0f49844f1402ccb77d09",
-          "gas": 48914,
+          "label": "submitRequest:quantize",
+          "tx": "54da901fce2cbe04b296f76f07744986b6e7312408a034130271816314a90304",
+          "gas": 148175,
           "block": 26
         },
         {
-          "label": "submitRequest:quantize",
-          "tx": "b593fb32828ed8ad7f299bae432a15f50567f73d5eba1c83cc27cef3bf1dc7f9",
-          "gas": 148175,
+          "label": "submitAuditReport:quantize",
+          "tx": "4f7eb1777151bc82b2126fb20d303a8a33df25a315278689c6190caeb127c215",
+          "gas": 156000,
           "block": 27
         },
         {
-          "label": "submitAuditReport:quantize",
-          "tx": "d053af45eb6e9afa8fac19d3e3a9b11183d2ef62663f5cf1c3091774bef52b0c",
-          "gas": 156024,
+          "label": "openDispute:quantize",
+          "tx": "7cf0e22195f49c1547e6deaca5b2e8d7fcb0972d0fe94659b07f36e35b017377",
+          "gas": 178704,
           "block": 28
         },
         {
-          "label": "openDispute:quantize",
-          "tx": "f40434df026afbeedc32c558300c94d3ab2890d5fc4a8d73a47de623e06b3a9e",
-          "gas": 178555,
-          "block": 29
-        },
-        {
           "label": "resolveDispute:quantize",
-          "tx": "b17e368e1d32c082b216eced6d53ecc93cb3108d7dbe986109e7c4504224b4aa",
-          "gas": 57643,
-          "block": 31
+          "tx": "7b10321650c022a5335f622fff9907475e79a0afa377169f16a141b3138f3e29",
+          "gas": 60084,
+          "block": 29
         }
       ],
       "notes": [
@@ -688,7 +673,7 @@
       "error": null,
       "traceback": null,
       "failed_checks": [],
-      "elapsed_s": 0.62
+      "elapsed_s": 0.61
     },
     {
       "id": "S4",
@@ -703,7 +688,7 @@
         {
           "name": "non_whitelisted_rejected",
           "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'"
         },
         {
           "name": "bad_signature_rejected",
@@ -738,7 +723,7 @@
         {
           "name": "evidence_stored",
           "ok": true,
-          "detail": "digest=0xcd99d4b38fd8..."
+          "detail": "digest=0xaad73e8f61a9..."
         },
         {
           "name": "duplicate_evidence_rejected",
@@ -763,7 +748,7 @@
         {
           "name": "late_evidence_after_deadline_rejected",
           "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'scope.skew exceeded'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'scope.skew exceeded'\", '"
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'evidence deadline passed'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'evidence deadline p"
         },
         {
           "name": "expired_after_deadline",
@@ -774,59 +759,59 @@
       "audits": [],
       "txs": [
         {
-          "label": "registerModel:0x370c30cf",
-          "tx": "56b7a6e64a39becdd88e0defb6d1b9f0625f335967d5397df9eb606b3108f7b4",
-          "gas": 138582,
+          "label": "registerModel:0xade24260",
+          "tx": "d955135b9d0042f7a1eb655b2fbb6a790f9364152f7b63d53f15e8f8b33d3ff2",
+          "gas": 138249,
+          "block": 30
+        },
+        {
+          "label": "setProvider:0xade24260",
+          "tx": "ae01e1f5d7ffe9cb54e9deea3c6ef20916a2cd4514d70bdad99f4ad9ec8b92bc",
+          "gas": 48914,
+          "block": 31
+        },
+        {
+          "label": "submitRequest:0xfd85dd6e",
+          "tx": "508961e7557903f666480018173316a7d8b4ce2f2c061d266352a5f3b854da4e",
+          "gas": 148175,
           "block": 32
         },
         {
-          "label": "setProvider:0x370c30cf",
-          "tx": "1677550a2b14468f9f506b9343ec171ad429bd4e633dcb2d146a59c614da6c58",
-          "gas": 48914,
+          "label": "submitRequest:0xaf6f3366",
+          "tx": "d2edefeed319ace3a9542d1643c43a5afade2dc382e903205c472fad0630d11e",
+          "gas": 148175,
           "block": 33
         },
         {
-          "label": "submitRequest:0xe5f07edc",
-          "tx": "0ec3e1e8ec8dffdb223388ae7634c8b4f51aa3cc22e40cfc992d5d1fe9456a2f",
+          "label": "submitRequest:0x3268aee3",
+          "tx": "c6a26fd4798d7a9ea9e02d75b5ae351e3ea4fb3ff314aa48b244a3d612c1e54a",
           "gas": 148175,
           "block": 34
         },
         {
-          "label": "submitRequest:0x95fbb9c5",
-          "tx": "4f447c066892fe95d22efbaa3f3cbe8547a9ca8e2014ce0c4ace814d8039cd9f",
-          "gas": 148175,
+          "label": "submitEvidence:0xfd85dd6e",
+          "tx": "e4eb0840edefddd72722e69e2fd236690a04575adf9eee67203621cf247e7914",
+          "gas": 166155,
           "block": 35
         },
         {
-          "label": "submitRequest:0x37673419",
-          "tx": "fb816a0a206d901d2d55a7a8352fa15397ccd83d52e291866da236b4dce36637",
-          "gas": 148175,
+          "label": "verifyRequest:forged-1",
+          "tx": "caba7edb605c67ae8effcd0922a0dd2e938efafd124ca12f3b802a705e05dbf4",
+          "gas": 69890,
           "block": 36
         },
         {
-          "label": "submitEvidence:0xe5f07edc",
-          "tx": "420e9387a09d7cf142b7f5d4d41e00a70116a87640622c885ee132c8326e24da",
-          "gas": 168084,
-          "block": 37
-        },
-        {
-          "label": "verifyRequest:forged-1",
-          "tx": "d9cbb05fd8203c0087ef614c0bbe18d247e4311672291b131d225c6dbe914d69",
-          "gas": 73141,
-          "block": 38
-        },
-        {
           "label": "expireRequest:forged-3",
-          "tx": "e67893a5e3820995ff66a1a9050912b5f10ac9a3e99c3dea14c92b7c7c32222d",
+          "tx": "fca269fad5513bddd0b6066577fded1cc1032f0fd14356b8ebf3713e6244e4cf",
           "gas": 30727,
-          "block": 41
+          "block": 39
         }
       ],
       "notes": [],
       "error": null,
       "traceback": null,
       "failed_checks": [],
-      "elapsed_s": 0.56
+      "elapsed_s": 0.55
     },
     {
       "id": "S5",
@@ -841,7 +826,7 @@
         {
           "name": "attacker_cannot_overwrite_active_model",
           "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", 'data': '0x08"
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'model exists'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'model exists'\", 'data': '0x08c3"
         },
         {
           "name": "model_root_publisher_stake_unchanged_after_attack",
@@ -861,7 +846,7 @@
         {
           "name": "attacker_cannot_revive_revoked_model",
           "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", 'data': '0x08"
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'model exists'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'model exists'\", 'data': '0x08c3"
         },
         {
           "name": "revoked_model_still_owned_by_publisher",
@@ -874,7 +859,12 @@
           "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'stake too low'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'stake too low'\", 'data': '0x08"
         },
         {
-          "name": "publisher_can_re_register_revoked_model",
+          "name": "model_id_not_reusable_after_revoke",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'model exists'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'model exists'\", 'data': '0x08c3"
+        },
+        {
+          "name": "revoked_model_record_preserved",
           "ok": true,
           "detail": ""
         }
@@ -882,28 +872,22 @@
       "audits": [],
       "txs": [
         {
-          "label": "registerModel:0xcde17be1",
-          "tx": "c33bfdd44cfbaae30041ae9e706668ad92e836be4403758f84eb3bcbf8b571f0",
-          "gas": 138582,
-          "block": 42
+          "label": "registerModel:0x264946b7",
+          "tx": "9724f21bb51a7903631c2fe9409d232584b16ab692b41fdca82b6187cb724092",
+          "gas": 138261,
+          "block": 40
         },
         {
-          "label": "setProvider:0xcde17be1",
-          "tx": "aebf595c666edf2b8012f665e6df8de495fe2d84a2f2a303830896111e89df6d",
+          "label": "setProvider:0x264946b7",
+          "tx": "4947230ccc9bd72d32f4eb11507448606c47e99035fec4b323078dd436a3da99",
           "gas": 48914,
-          "block": 43
+          "block": 41
         },
         {
           "label": "revokeModel",
-          "tx": "78ecef7db0f05ee4c8a242ff9c807d488a0a75b5a77d50939ec3d4c1be29b30c",
+          "tx": "4d3286fd8868aadd31e8a1fa635439d8f7a7be3425490e73e5fcc38df4fd3a42",
           "gas": 30786,
-          "block": 44
-        },
-        {
-          "label": "reRegisterByPublisher",
-          "tx": "511fe2ed8b333a6d4b64ea5b0be481b0489663fc4c568c218f000b6e46713b36",
-          "gas": 53216,
-          "block": 45
+          "block": 42
         }
       ],
       "notes": [],
@@ -930,7 +914,7 @@
         {
           "name": "evidence_stored",
           "ok": true,
-          "detail": "digest=0x9a3b19ff85c8..."
+          "detail": "digest=0xe6d4c6d39738..."
         },
         {
           "name": "honest_request_verified",
@@ -940,7 +924,7 @@
         {
           "name": "audit_report_digest_consistent:false-alarm",
           "ok": true,
-          "detail": "digest=0xb894ecd32706..."
+          "detail": "digest=0xf34a8a08f9ff..."
         },
         {
           "name": "audit_report_signature:false-alarm",
@@ -955,7 +939,7 @@
         {
           "name": "audit_report_anchored:false-alarm",
           "ok": true,
-          "detail": "stored=0xb894ecd32706... shift=False"
+          "detail": "stored=0xf34a8a08f9ff... shift=False"
         },
         {
           "name": "cannot_slash_with_false_report",
@@ -986,13 +970,13 @@
       "audits": [
         {
           "tag": "false-alarm",
-          "report_path": "results/sim/reports/audit-7a80b56d8d8e2a32.json",
+          "report_path": "results/sim/reports/audit-2ffc879844c0a00b.json",
           "verdict": "no_shift_detected",
           "mmd2": -0.140655,
           "p_value": 0.958042,
           "negative_control_p": 0.643357,
           "negative_control_verdict": "no_shift_detected",
-          "digest": "0xb894ecd32706ec8f95c5ce44a39040cd7bea3fe55fd8ce1897053c0b110c8f39",
+          "digest": "0xf34a8a08f9ff629fb4f5eafa5ff8d7162ee00ba8a65ddb2e13f964aa00be5d1d",
           "config": {
             "prompts": [
               "用一句话解释什么是哈希。",
@@ -1015,46 +999,46 @@
       ],
       "txs": [
         {
-          "label": "registerModel:0x2d62c64c",
-          "tx": "baf956cf2135a9ff5b01ef19eed08cddb82c5e67e66d23d93a5b0ef2cf608c28",
-          "gas": 138582,
-          "block": 46
+          "label": "registerModel:0x71425a0e",
+          "tx": "5d0c9522ddc9889eb796603908bf54c7001e678f597eb85a39076ceceb9b6848",
+          "gas": 138261,
+          "block": 43
         },
         {
-          "label": "setProvider:0x2d62c64c",
-          "tx": "21f1195325430856d9a6b81b707b97fe71bc7d1cc24dc13c3d2fd076854c0507",
+          "label": "setProvider:0x71425a0e",
+          "tx": "b0ae35b3918083831f97488680cb134d3d781180f61419942ff21234a1fdfe84",
           "gas": 48914,
-          "block": 47
+          "block": 44
         },
         {
           "label": "submitRequest:false-alarm",
-          "tx": "17e043c1d404d13542faede7f938c91b2df749c31857efcd57755afdf40eee53",
+          "tx": "d3626a2c66c8a1826a80165caf8cf19e03ab394eac38ea94557b83bb40120efa",
           "gas": 148175,
-          "block": 48
+          "block": 45
         },
         {
-          "label": "submitEvidence:0x1a5e8d86",
-          "tx": "c6ab44f77c45506c7f86a1200aa401c96821f6410b57f98270a12418151a4f38",
-          "gas": 168084,
-          "block": 49
+          "label": "submitEvidence:0x944a41cf",
+          "tx": "e947ee456064ec40130f6e7bfcc1495ec5c9ac0363b90b37fea16586f97d370f",
+          "gas": 166155,
+          "block": 46
         },
         {
           "label": "submitAuditReport:false-alarm",
-          "tx": "dc056515b1c1ce0cbfad4db81274f324530644e06bd8727d77de2e3c62ea901f",
-          "gas": 156190,
-          "block": 51
+          "tx": "a481aba90c81b9aa3c62e2de5cfe51e9fa4e903aaabf60dd735807563779c994",
+          "gas": 156178,
+          "block": 48
         },
         {
           "label": "openDispute:false-alarm",
-          "tx": "2ddfa1f3fa5c965fb5acc15ba15939f917fbea1172d3b25361947dea300ac59f",
-          "gas": 178721,
-          "block": 52
+          "tx": "8e9947195afff6a7e43ddbf068f952f48171a4da57d9a48f32db8829abf8cb82",
+          "gas": 178870,
+          "block": 49
         },
         {
           "label": "resolveDispute:false-alarm",
-          "tx": "ea2b58f8fe234ff62a5e38402b8d9e37b67b3e992864d0caa1f4e065686c7b13",
-          "gas": 57643,
-          "block": 54
+          "tx": "2ba433508983c1aeced8c7b0a0ac93b12c8f0fb68db7d99793503ff762529fbb",
+          "gas": 60084,
+          "block": 50
         }
       ],
       "notes": [],
@@ -1084,6 +1068,21 @@
           "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", 'data': '0x"
         },
         {
+          "name": "resolve_after_arbitration_deadline_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'arbitration closed'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'arbitration closed'\", 'da"
+        },
+        {
+          "name": "arbitration_timeout_refunded",
+          "ok": true,
+          "detail": "status=6"
+        },
+        {
+          "name": "active_disputes_cleared",
+          "ok": true,
+          "detail": ""
+        },
+        {
           "name": "non_publisher_withdraw_rejected",
           "ok": true,
           "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", 'data': '0x08"
@@ -1097,53 +1096,53 @@
       "audits": [],
       "txs": [
         {
-          "label": "registerModel:0x38c3751b",
-          "tx": "86202ed37dfc379b72afb163757cc1088428142eab7dccca85f78870df30a7b7",
-          "gas": 138582,
-          "block": 55
+          "label": "registerModel:0xb093ee78",
+          "tx": "28d1707c2fe63d3c12656c46f8a460e6c1ca49c96c1cbd7fbdfe2668d842acdc",
+          "gas": 138261,
+          "block": 51
         },
         {
-          "label": "setProvider:0x38c3751b",
-          "tx": "75f6cc0c2bd75ce27eb797e3e20a0cee344b0eff3fc6b2d7f291ff196d28849e",
+          "label": "setProvider:0xb093ee78",
+          "tx": "ffce81797506577967031be994822dd7f5861058f3fd8755737505be3c08d418",
           "gas": 48914,
-          "block": 56
+          "block": 52
         },
         {
           "label": "submitRequest:withdraw",
-          "tx": "3956240138f695080ae8cc258a310493aef8228eba091ef262af85e1664a500f",
-          "gas": 148163,
-          "block": 57
+          "tx": "584e71583846d1d87129adcfc242cca4a38b598b411522efaea6580ec2e617dc",
+          "gas": 148175,
+          "block": 53
         },
         {
           "label": "openDispute:withdraw",
-          "tx": "377d41526ae0a03f27d84e1171170b65b9d10effaf3bc5990efd2e833e548e30",
-          "gas": 134539,
-          "block": 58
+          "tx": "a3ca87b7edd897aab61bf5b35a9ff09031202c7367c1c298eb6f0ec5d0f522ac",
+          "gas": 134700,
+          "block": 54
         },
         {
           "label": "revokeModel:withdraw",
-          "tx": "9185c5b52197c90c48782188d9fa9f92e85bd96c24f786949ec152e0e9a4cc6a",
+          "tx": "7b365265794fc1d650d8f28fbb64bae999ab98e1a04e07bc80b7e728975b8dde",
           "gas": 30786,
-          "block": 60
+          "block": 55
         },
         {
-          "label": "resolveDispute:withdraw",
-          "tx": "88c31a963f5dad233f7134772ac252ecb4565274cfd9db3c974045d24a033024",
-          "gas": 57503,
-          "block": 61
+          "label": "refundDispute:withdraw",
+          "tx": "f9f76cfb14a0d5001566291d9b2dcf94e7657261c6916395f858becc7ffefcbb",
+          "gas": 50708,
+          "block": 57
         },
         {
           "label": "withdrawStake",
-          "tx": "48ab5e3b3e169e394e2c4f99a65a63961c81e8fd024624de056acd09ae26f40b",
+          "tx": "0bdda8c61f500c04a1e17e760bbfb4cce3401a44c610988f455f48a53c9b9123",
           "gas": 37843,
-          "block": 62
+          "block": 58
         }
       ],
       "notes": [],
       "error": null,
       "traceback": null,
       "failed_checks": [],
-      "elapsed_s": 0.07
+      "elapsed_s": 0.06
     },
     {
       "id": "S8",
@@ -1158,12 +1157,12 @@
         {
           "name": "non_whitelisted_audit_report_rejected",
           "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'"
         },
         {
           "name": "bad_audit_signature_rejected",
           "ok": true,
-          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'unauthorized verifier'"
         },
         {
           "name": "insufficient_audit_samples_rejected",
@@ -1189,28 +1188,28 @@
       "audits": [],
       "txs": [
         {
-          "label": "registerModel:0xc408a808",
-          "tx": "d91cbff4de8b3a80112b8469e14cb3e5becf48169f519d8c325bfab7a4dd616f",
-          "gas": 138582,
-          "block": 63
+          "label": "registerModel:0xaf8d58fc",
+          "tx": "65b2242a51412ba9db88e748fa8d1c09277066648b919ccfa2a5a3eabf052e81",
+          "gas": 138261,
+          "block": 59
         },
         {
-          "label": "setProvider:0xc408a808",
-          "tx": "3ce49733190a40bf3d2637326dd7d92f4548fe754574c5bb7ece79723753e39f",
+          "label": "setProvider:0xaf8d58fc",
+          "tx": "9e92fc9a4d3fe74df9c60a7e288a7966e194ac8c02aacc243b1789312c2f0af6",
           "gas": 48914,
-          "block": 64
+          "block": 60
         },
         {
           "label": "submitRequest:audit-forgery",
-          "tx": "6524882d12d79aefafb6b03ee42c7ca73dc25c774eae795e8aa059e635c8c472",
+          "tx": "3ba6b29621734c0d3f41be591900f46a5e6ed18e743a0dc6c86cf3e942b6eee5",
           "gas": 148175,
-          "block": 65
+          "block": 61
         },
         {
           "label": "submitAuditReport:valid",
-          "tx": "28b5f6c8dd6ccd364e4ed3520a8d032459041d9c81cd44e792b668f7f8f8d5ea",
-          "gas": 156024,
-          "block": 66
+          "tx": "1e0dc6b94d2063ed810c1a888cc228119570b7d6b89ee30c1eba338c403bb271",
+          "gas": 156041,
+          "block": 62
         }
       ],
       "notes": [],

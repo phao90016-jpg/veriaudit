@@ -11,6 +11,9 @@ async function main() {
   const contract = await Factory.deploy();
   await contract.waitForDeployment();
 
+  const receipt = await contract.deploymentTransaction().wait();
+  const [, , , verifier] = await hre.ethers.getSigners();
+  if (verifier) await (await contract.setVerifier(verifier.address, true)).wait();
   const address = await contract.getAddress();
   console.log("VeriAudit 地址:", address);
 
@@ -24,7 +27,13 @@ async function main() {
   );
   fs.writeFileSync(
     path.join(outDir, "contract.json"),
-    JSON.stringify({ address, chainId: hre.network.config.chainId }, null, 2)
+    JSON.stringify({
+      address,
+      chainId: hre.network.config.chainId,
+      blockNumber: receipt.blockNumber,
+      blockHash: receipt.blockHash,
+      codeHash: hre.ethers.keccak256(artifact.deployedBytecode),
+    }, null, 2)
   );
   console.log("ABI 已导出到 experiments/abi.json");
 }

@@ -1,16 +1,16 @@
 {
   "report": {
     "schema": "veriaudit.behavior_audit.v1",
-    "report_id": "audit-d591f1c1b52efe9d",
-    "issued_at": 1798396645,
+    "report_id": "audit-2ffc879844c0a00b",
+    "issued_at": 1798398526,
     "auditor": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
-    "provider_endpoint": "http://127.0.0.1:50571",
+    "provider_endpoint": "http://127.0.0.1:52474",
     "provider_address": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
-    "request_id": "0x091b9ab359f75823d39d3a4996d2ac869c16c58e067aa18fbaf028208b06ff8c",
-    "model_id": "0x1788795cec4d794ce664780e2a46a4ff408e48e3fb2ad509173949d685991476",
+    "request_id": "0x944a41cf9ee813484458b4f85b266708e114f91b148db08e99f2d910e105cc4f",
+    "model_id": "0x71425a0ed883c46156025d4e9f160c0699fa8581479b3065252fd8c4defac8a1",
     "model_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
     "provider_claim": {
-      "reported_model": "0x1788795cec4d794ce664780e2a46a4ff408e48e3fb2ad509173949d685991476",
+      "reported_model": "0x71425a0ed883c46156025d4e9f160c0699fa8581479b3065252fd8c4defac8a1",
       "reported_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
       "claim_matches_registry": true
     },
@@ -37,32 +37,32 @@
       "role": "registered model A local reference"
     },
     "metrics": {
-      "mmd2": -0.02573,
-      "p_value": 0.571429,
+      "mmd2": -0.140655,
+      "p_value": 0.958042,
       "n_perm": 1000,
       "per_prompt": {
         "用一句话解释什么是哈希。": {
-          "mmd2": -0.25106,
+          "mmd2": -0.259758,
           "n_ref": 5,
           "n_cand": 5
         },
         "区块链为什么能防篡改？": {
-          "mmd2": 0.102069,
+          "mmd2": 0.209915,
           "n_ref": 5,
           "n_cand": 5
         },
         "什么是零知识证明？": {
-          "mmd2": -0.180366,
+          "mmd2": -0.226197,
           "n_ref": 5,
           "n_cand": 5
         },
         "模型权重文件为什么需要校验？": {
-          "mmd2": 0.218823,
+          "mmd2": -0.218027,
           "n_ref": 5,
           "n_cand": 5
         },
         "简单说说什么是数字签名。": {
-          "mmd2": -0.018114,
+          "mmd2": -0.209207,
           "n_ref": 5,
           "n_cand": 5
         }
@@ -153,72 +153,72 @@
       "candidate": {
         "用一句话解释什么是哈希。": [
           "哈希就是给数据算出一个固定长度的指纹，可以用来比对内容是否被改动。",
+          "哈希算法接收任意长度的消息，输出定长的摘要值，用于完整性校验和唯一标识。",
           "哈希是一种把任意长度的输入映射为固定长度输出的单向函数，常用于校验数据完整性。",
-          "哈希是一种把任意长度的输入映射为固定长度输出的单向函数，常用于校验数据完整性。",
-          "从密码学角度看，哈希是一种单向映射，相同输入得到相同输出，不同输入几乎不会碰撞。",
-          "哈希就是给数据算出一个固定长度的指纹，可以用来比对内容是否被改动啊"
+          "哈希就是给数据算出一个固定长度的指纹，可以用来比对内容是否被改动。",
+          "哈希本质上是一种密码学工具，它把任意消息映射为固定长度的指纹，且难以反推。"
         ],
         "区块链为什么能防篡改？": [
           "区块链把每个区块的哈希指向前一个区块，一旦改动历史数据，后续所有区块的哈希都会失配。",
           "因为区块之间通过哈希链相连，修改任一区块都会改变它的哈希，让整条链无法通过校验。",
           "区块链把每个区块的哈希指向前一个区块，一旦改动历史数据，后续所有区块的哈希都会失配。",
-          "每个区块都记录前一个区块的哈希值，篡改一个区块就必须重算后面所有区块，成本极高。",
+          "区块链的防篡改来自哈希指针、共识机制和副本冗余，改一笔账需要同时骗过大多数节点。",
           "每个区块都记录前一个区块的哈希值，篡改一个区块就必须重算后面所有区块，成本极高。"
         ],
         "什么是零知识证明？": [
           "零知识证明通过交互或非交互协议，在隐藏证据的同时让验证者确信结论成立。",
-          "零知识证明是一种密码学协议，证明者能让对方相信自己知道某个答案，却不泄露答案本身啊",
-          "零知识证明的核心是：证明者只给出一个可验证的证明，验证者能确认事实，却学不到额外信息。",
-          "在零知识证明中，证明的完备性、可靠性和零知识性分别保证真命题可证、假命题难骗过验证者、以及不泄露额外信息。",
-          "零知识证明允许证明者在不透露秘密内容的情况下，向验证者证明某个命题为真。"
+          "零知识证明通过交互或非交互协议，在隐藏证据的同时让验证者确信结论成立。",
+          "它让一方在不暴露私有数据的前提下证明自己满足某种条件，例如证明知道密码而不说出密码。",
+          "零知识证明是一种密码学协议，证明者能让对方相信自己知道某个答案，却不泄露答案本身。",
+          "零知识证明是一种密码学协议，证明者能让对方相信自己知道某个答案，却不泄露答案本身。"
         ],
         "模型权重文件为什么需要校验？": [
           "模型权重文件很大，下载和传输过程中可能损坏或被替换，哈希校验可以验证它们没有变化。",
+          "权重文件的哈希是模型身份的静态指纹，用来确认磁盘上的参数就是发布者登记的那一份。",
+          "校验权重文件能防止服务商在部署时替换模型，确保实际运行的参数与声明版本对应。",
           "因为权重一旦被替换或量化，模型行为就会改变，所以需要用哈希核对文件的完整性。",
-          "模型权重文件很大，下载和传输过程中可能损坏或被替换，哈希校验可以验证它们没有变化。",
-          "模型权重文件很大，下载和传输过程中可能损坏或被替换，哈希校验可以验证它们没有变化啊",
-          "校验权重文件能防止服务商在部署时替换模型，确保实际运行的参数与声明版本对应啊"
+          "对权重和清单计算规范化哈希，可以在模型登记与部署之间建立可复核的绑定关系。"
         ],
         "简单说说什么是数字签名。": [
-          "简单说，数字签名就是用自己的私钥给数据盖章，别人用公钥验章，确认数据和发送者都没被冒充啊",
+          "简单说，数字签名就是用自己的私钥给数据盖章，别人用公钥验章，确认数据和发送者都没被冒充。",
+          "数字签名是用私钥对消息摘要进行签名，任何人都能用公钥验证签名者身份和消息完整性。",
           "数字签名方案通常由密钥生成、签名和验证三个算法组成，安全性依赖私钥保密与哈希抗碰撞。",
-          "数字签名方案通常由密钥生成、签名和验证三个算法组成，安全性依赖私钥保密与哈希抗碰撞。",
-          "数字签名方案通常由密钥生成、签名和验证三个算法组成，安全性依赖私钥保密与哈希抗碰撞啊",
-          "数字签名通过非对称加密实现，只有持有私钥的人能生成签名，其他人可以验证但不能伪造。"
+          "数字签名依赖公钥密码学，签名者用私钥签署摘要，验证者用公钥确认签名有效且消息未变。",
+          "数字签名依赖公钥密码学，签名者用私钥签署摘要，验证者用公钥确认签名有效且消息未变。"
         ]
       }
     }
   },
-  "digest": "0x6e2f981af39882ceb673654941d6192f6d3b0859328507de5159bc52bee0742c",
-  "signature": "0x2b7cc99333a0a70834eea7589c0e346120df493dfbc79b41ca544f25f94f390d30f02d58f6fdf23194036569ad567d28bc932b5235f2d568c7344a04429128751b",
+  "digest": "0xf34a8a08f9ff629fb4f5eafa5ff8d7162ee00ba8a65ddb2e13f964aa00be5d1d",
+  "signature": "0x58cb99498302f5abf04ba732b979c90ea6bea79bd2828970c5c2d438c68a74bd2789e045ba711108de147b0bbf22a6074613b664aea542a921424e346c9c3ccd1b",
   "verdict": "no_shift_detected",
   "metrics": {
-    "mmd2": -0.02573,
-    "p_value": 0.571429,
+    "mmd2": -0.140655,
+    "p_value": 0.958042,
     "n_perm": 1000,
     "per_prompt": {
       "用一句话解释什么是哈希。": {
-        "mmd2": -0.25106,
+        "mmd2": -0.259758,
         "n_ref": 5,
         "n_cand": 5
       },
       "区块链为什么能防篡改？": {
-        "mmd2": 0.102069,
+        "mmd2": 0.209915,
         "n_ref": 5,
         "n_cand": 5
       },
       "什么是零知识证明？": {
-        "mmd2": -0.180366,
+        "mmd2": -0.226197,
         "n_ref": 5,
         "n_cand": 5
       },
       "模型权重文件为什么需要校验？": {
-        "mmd2": 0.218823,
+        "mmd2": -0.218027,
         "n_ref": 5,
         "n_cand": 5
       },
       "简单说说什么是数字签名。": {
-        "mmd2": -0.018114,
+        "mmd2": -0.209207,
         "n_ref": 5,
         "n_cand": 5
       }
@@ -234,151 +234,151 @@
     {
       "receipt": {
         "provider": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
-        "claimed_model": "0x1788795cec4d794ce664780e2a46a4ff408e48e3fb2ad509173949d685991476",
+        "claimed_model": "0x71425a0ed883c46156025d4e9f160c0699fa8581479b3065252fd8c4defac8a1",
         "claimed_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
         "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4241",
         "input_hash": "0xb69c7b7eacd597011f0cab177ab76877dc32ac116380cf4638e81d6c1c6539fd",
-        "output_hash": "0x32dc748f53a089ef35df833d2336c8eb545d72a421fbf3e5601c23ad1de95897",
-        "timestamp": 1798396644,
-        "nonce": "0xb9d9c9aa81629fa4bf05a489f6996d66afe6bd3ec0656f39fc5b0ecbbf65f564",
+        "output_hash": "0x83664e9074a52a65cad7ce32cfd2d8578cd96216111a9797c53a732754356c2c",
+        "timestamp": 1798398526,
+        "nonce": "0xd79f5e9f47bc509ba7c4a69665f5a18164d98671b856fee7a51299f118dec79b",
         "tee_quote": {
           "payload": {
             "kind": "veriaudit.simulated_tee_quote.v1",
             "authority": "0x6Eae423082d6971843CC30dcD8258C9eCf2E1aBF",
-            "measurement": "0x366bf57885677a25f96f178eeca8cf300381fc9cdb92578fa5eda38a0995dfdc",
+            "measurement": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
             "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4241",
             "input_hash": "0xb69c7b7eacd597011f0cab177ab76877dc32ac116380cf4638e81d6c1c6539fd",
-            "output_hash": "0x32dc748f53a089ef35df833d2336c8eb545d72a421fbf3e5601c23ad1de95897",
-            "nonce": "0xb9d9c9aa81629fa4bf05a489f6996d66afe6bd3ec0656f39fc5b0ecbbf65f564",
-            "timestamp": 1798396644
+            "output_hash": "0x83664e9074a52a65cad7ce32cfd2d8578cd96216111a9797c53a732754356c2c",
+            "nonce": "0xd79f5e9f47bc509ba7c4a69665f5a18164d98671b856fee7a51299f118dec79b",
+            "timestamp": 1798398526
           },
-          "digest": "0xbb5a5207511c3313c810192a6a52529ec7b0644c802836920613c55d6285ff5e",
-          "signature": "0xd3c9a9ac5d950f507cd04b658d367aeada566f51145029bee915910cd7eab33308fee26f8bcc5957cb42ebea47ff4c0a32674958a820ba1e7e72a87bdd4ebbda1b"
+          "digest": "0xa6bb2ee349bd59c690a68bdf5f72c1b77527d76536fea6e4106cf860f55a37b1",
+          "signature": "0xa3348573683923a293660367ab0da38fcdd71f1672cc6c810db134d8c0a957625a4df67f6e296c8e804279a798775032bd70f03bf1cc39581838242e8bb406a21c"
         }
       },
-      "digest": "0x2e50b66ea35c2788cb78deaafd3dee5e97f25398afb523997fe28346027f06ce",
-      "provider_signature": "0x885b39b62fac3c44a5b339b3455c5a121d014489c769aa5afd8b18b5e983eba93bbe23fa6dcee449e245d50da5cd8bb1cf857f0ff7741c2c1f6d6118446caa6a1b",
-      "claimed_model": "0x1788795cec4d794ce664780e2a46a4ff408e48e3fb2ad509173949d685991476",
+      "digest": "0x1e4c30f79877b0de9571e8a40990fc36c16644da429542e67bdc33cd88dd40c2",
+      "provider_signature": "0x5c02711e70026567dca18d18eb654aa2050bcf7a3a60d6c8e691a6b2b568b1537718a7d83b93626617582b16c51320f5547adb3b48b9af9dcd77376df263e0cf1c",
+      "claimed_model": "0x71425a0ed883c46156025d4e9f160c0699fa8581479b3065252fd8c4defac8a1",
       "claimed_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018"
     },
     {
       "receipt": {
         "provider": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
-        "claimed_model": "0x1788795cec4d794ce664780e2a46a4ff408e48e3fb2ad509173949d685991476",
+        "claimed_model": "0x71425a0ed883c46156025d4e9f160c0699fa8581479b3065252fd8c4defac8a1",
         "claimed_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
         "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4242",
         "input_hash": "0x2be981e2bd02bb3588ee24ecd35840b38ddd79fe4d06a324cfe034adb95dae8f",
-        "output_hash": "0x9cab5c17b1da53b9054717ba347fee72eb0690877dc6f36f39fb88a61c3e2ae5",
-        "timestamp": 1798396644,
-        "nonce": "0xa3758ecfab617e20245c964022dfe734455239b34fa1b87e441496da4dcda2f6",
+        "output_hash": "0x9653fe555ea957ff6498bbf8236d865d205fddd4079bbf939df7829b0a7161bc",
+        "timestamp": 1798398526,
+        "nonce": "0x0e8a25a5876643d3fb86dc4c234a8d21afdc7dab4aa26d46b6aa20a2c8f65b94",
         "tee_quote": {
           "payload": {
             "kind": "veriaudit.simulated_tee_quote.v1",
             "authority": "0x6Eae423082d6971843CC30dcD8258C9eCf2E1aBF",
-            "measurement": "0x366bf57885677a25f96f178eeca8cf300381fc9cdb92578fa5eda38a0995dfdc",
+            "measurement": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
             "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4242",
             "input_hash": "0x2be981e2bd02bb3588ee24ecd35840b38ddd79fe4d06a324cfe034adb95dae8f",
-            "output_hash": "0x9cab5c17b1da53b9054717ba347fee72eb0690877dc6f36f39fb88a61c3e2ae5",
-            "nonce": "0xa3758ecfab617e20245c964022dfe734455239b34fa1b87e441496da4dcda2f6",
-            "timestamp": 1798396644
+            "output_hash": "0x9653fe555ea957ff6498bbf8236d865d205fddd4079bbf939df7829b0a7161bc",
+            "nonce": "0x0e8a25a5876643d3fb86dc4c234a8d21afdc7dab4aa26d46b6aa20a2c8f65b94",
+            "timestamp": 1798398526
           },
-          "digest": "0xa04cbc3583571519910777840b760fdead503cddf82365414446104fde7fbe62",
-          "signature": "0x83099b82077d5aa17c020a7a2473b45939025c6be3b152f6881ed2ed4e85830133a18e9cf30236bd2bae589adab3fdfcea6b8dff1e9733971dd5be4e0033b94e1c"
+          "digest": "0xea55a7137f352d2879ef17e364f220136a1384d0897badc9edd483813a966562",
+          "signature": "0x7b98fd7201f4704fa3c0c33b0b92872b9d96f29410a373cad5cc4dd2f573fc382fd0ede56fdc08f60edbf252773dc46bced6e7cbcc4e071cab4efd7797aa6ade1b"
         }
       },
-      "digest": "0x43e3594003eb3c0f4534d4ae93131a5c99d47ce668fda9632dc3160c05e6804a",
-      "provider_signature": "0xd6ace765c0dd59679f02c95446006b9985210a97085937edb8edaa41c28fefe315ee377119fccb2a5be6ba8a738158ab86181a4c2696515a428e5a45df127b651c",
-      "claimed_model": "0x1788795cec4d794ce664780e2a46a4ff408e48e3fb2ad509173949d685991476",
+      "digest": "0x8e97537a493da46e7c154d3fab0860ab43d7a9040702ff856420222596c185b3",
+      "provider_signature": "0x9995116d37b2ad6f4f4214af58380bd4a0bdc6185ca9cc5e862e557ba589739b2f9d5a7bf5922f0df915c8d67d1ac2f4ca0664132506941a317671d7749435141c",
+      "claimed_model": "0x71425a0ed883c46156025d4e9f160c0699fa8581479b3065252fd8c4defac8a1",
       "claimed_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018"
     },
     {
       "receipt": {
         "provider": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
-        "claimed_model": "0x1788795cec4d794ce664780e2a46a4ff408e48e3fb2ad509173949d685991476",
+        "claimed_model": "0x71425a0ed883c46156025d4e9f160c0699fa8581479b3065252fd8c4defac8a1",
         "claimed_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
         "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4243",
         "input_hash": "0x66eaf83ae325e11757f44a1731476734fb776652dd19f33036ae168b7e1295bf",
-        "output_hash": "0x9230831e0dd7a58848175bf9dc117325b6a17257dcc73b5625d2c137e48d24d1",
-        "timestamp": 1798396645,
-        "nonce": "0xa47a64e23e628a8f85fe279fd26c38730316ee0005350d5912c69286be867098",
+        "output_hash": "0x82f02d720e59292c7ab105cbc8171e4bf4937dfd32f3a226969d4d34e33c96fc",
+        "timestamp": 1798398526,
+        "nonce": "0x160ce60de2150ec6cbfa1f058c5cf87c15411cc3bb3011003a7a1be4c933874e",
         "tee_quote": {
           "payload": {
             "kind": "veriaudit.simulated_tee_quote.v1",
             "authority": "0x6Eae423082d6971843CC30dcD8258C9eCf2E1aBF",
-            "measurement": "0x366bf57885677a25f96f178eeca8cf300381fc9cdb92578fa5eda38a0995dfdc",
+            "measurement": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
             "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4243",
             "input_hash": "0x66eaf83ae325e11757f44a1731476734fb776652dd19f33036ae168b7e1295bf",
-            "output_hash": "0x9230831e0dd7a58848175bf9dc117325b6a17257dcc73b5625d2c137e48d24d1",
-            "nonce": "0xa47a64e23e628a8f85fe279fd26c38730316ee0005350d5912c69286be867098",
-            "timestamp": 1798396645
+            "output_hash": "0x82f02d720e59292c7ab105cbc8171e4bf4937dfd32f3a226969d4d34e33c96fc",
+            "nonce": "0x160ce60de2150ec6cbfa1f058c5cf87c15411cc3bb3011003a7a1be4c933874e",
+            "timestamp": 1798398526
           },
-          "digest": "0x6c286f119f78858b90b07a074028516030ac77dcdf7728b9cf654e42aed03fca",
-          "signature": "0xe49e1f7ee5b690fb8c73ad304daf5fd469ae31e63c714fb952b8dd1ec1817bf2341af5403ea257c8ae4048097d03ded2f1d65ed5099f3ec14a807da78887e73b1b"
+          "digest": "0x02a6fce201855c8335f759df7cad8f7e97d5467ab46fc7080824a8dd6da1b8e1",
+          "signature": "0x1d050f5106586abd83b578d47af4ecbb6d6e57421f4e888f39a6b47fcb378aca1d0336e071c678290de90f2262aa2639734f4bc862a68daadcae7aa3b08b42d71c"
         }
       },
-      "digest": "0x9379d814358a7290261769f52d95a4fc052db35cd0abd35990404aa0a838521f",
-      "provider_signature": "0x514549465605d075c295c2d649a8ec15335c227cc32d559379dfe3d4e57590885df440895794ff7fc21c2985cc3c9b1c455cfff7fb016677e439cf15d927fe101b",
-      "claimed_model": "0x1788795cec4d794ce664780e2a46a4ff408e48e3fb2ad509173949d685991476",
+      "digest": "0xaea882a73a31fe979b2fc5d08988c429aff0c067d9fe12de3cc4cf3800ddc281",
+      "provider_signature": "0x4bcc36c87549dfee2fd408777fafef6306b77cc140c088dbe70bb8d6d075a4ea300d93804a41b19b15ab5fbdc35db91d6869677f713d1e3583b24fea5dc052f41c",
+      "claimed_model": "0x71425a0ed883c46156025d4e9f160c0699fa8581479b3065252fd8c4defac8a1",
       "claimed_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018"
     },
     {
       "receipt": {
         "provider": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
-        "claimed_model": "0x1788795cec4d794ce664780e2a46a4ff408e48e3fb2ad509173949d685991476",
+        "claimed_model": "0x71425a0ed883c46156025d4e9f160c0699fa8581479b3065252fd8c4defac8a1",
         "claimed_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
         "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4244",
         "input_hash": "0xd9c5aaffe8b5248a3771f9721ef1212de50924807acd48185d7323992d671d79",
-        "output_hash": "0x68ef79233a64600cb2eeb05996f4ee99fe23648697f3d7d071782ff50a52cca1",
-        "timestamp": 1798396645,
-        "nonce": "0xec592177d8429b584a567314280949f90d55660bdb61c773cf7152e20821ae67",
+        "output_hash": "0x98b5d0f34ed2715d2cf388959f0f37cfcc0fc72ed80f23cff78b12c99082fda2",
+        "timestamp": 1798398526,
+        "nonce": "0xd24d40be3a5515a548cabac7553e5fed8ae66243969031a06b1e91e66b7dd185",
         "tee_quote": {
           "payload": {
             "kind": "veriaudit.simulated_tee_quote.v1",
             "authority": "0x6Eae423082d6971843CC30dcD8258C9eCf2E1aBF",
-            "measurement": "0x366bf57885677a25f96f178eeca8cf300381fc9cdb92578fa5eda38a0995dfdc",
+            "measurement": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
             "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4244",
             "input_hash": "0xd9c5aaffe8b5248a3771f9721ef1212de50924807acd48185d7323992d671d79",
-            "output_hash": "0x68ef79233a64600cb2eeb05996f4ee99fe23648697f3d7d071782ff50a52cca1",
-            "nonce": "0xec592177d8429b584a567314280949f90d55660bdb61c773cf7152e20821ae67",
-            "timestamp": 1798396645
+            "output_hash": "0x98b5d0f34ed2715d2cf388959f0f37cfcc0fc72ed80f23cff78b12c99082fda2",
+            "nonce": "0xd24d40be3a5515a548cabac7553e5fed8ae66243969031a06b1e91e66b7dd185",
+            "timestamp": 1798398526
           },
-          "digest": "0x4219bee8e42085c547633ec208748055dc115c356692f727894a38088901b684",
-          "signature": "0x370de47cf263d62201c156a52360bbb0b8176bad3e5eb486e1e0bed91adfbf631d78d31015142b25e314b4c52a6f75a8a229d7f88e31885f634f6b77898ee3fa1c"
+          "digest": "0xeac41543b3c496abae6cd6acad83720e54aabb9a32cdc9fb33b4785f843c3c99",
+          "signature": "0x00ecb3d5c53d2a1f3706ccf7c9542c215d5220d9367bb32055e9c55cce11ef17468e0b0d0cf25e9626845f8362e0c03b6fcdf27d7b90e7ed65565ed815615fe31c"
         }
       },
-      "digest": "0xa09e14ee714ec54180ad4d528f8a8c9b7fba47fce81b05b6ba9a79d2f18c6e1a",
-      "provider_signature": "0x17f8e34280a0e4dfa6c73eab318f6b887f6dc46a77acd2d34b403dcc24c5b00a01345730787ff1dbc2edc2844f5f05694147e0682f9c6794f7b35e6f26661cc41c",
-      "claimed_model": "0x1788795cec4d794ce664780e2a46a4ff408e48e3fb2ad509173949d685991476",
+      "digest": "0xab55a5ff3c3c5424c9118fb49d41188022f996afaee3efa3eca08856155a1dd2",
+      "provider_signature": "0x21198563ce0130b9cc680660c3c24361914a27a2604d550c8d9bf03ddc427f537ea2c86a19244d8898851a75a73e9d0c6d1c109386d6ae2cb059c4ad41295ead1b",
+      "claimed_model": "0x71425a0ed883c46156025d4e9f160c0699fa8581479b3065252fd8c4defac8a1",
       "claimed_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018"
     },
     {
       "receipt": {
         "provider": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
-        "claimed_model": "0x1788795cec4d794ce664780e2a46a4ff408e48e3fb2ad509173949d685991476",
+        "claimed_model": "0x71425a0ed883c46156025d4e9f160c0699fa8581479b3065252fd8c4defac8a1",
         "claimed_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
         "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4245",
         "input_hash": "0xcdcc485397d5c2487e93888ade45b4f9a95401603eca1612b4f8acb68068a76b",
-        "output_hash": "0x60e56269e2ae9ce63e5245bac5b520942f42fe73cd63125ab6c65363ec09ddd6",
-        "timestamp": 1798396645,
-        "nonce": "0xcba9ef3793393a26f5d147c60ee4095304d7b1f2516194f7c9805548e193f398",
+        "output_hash": "0xfa11354611767ba1192bc3ab2014d91c2a9046794ef12b18d7cc34681719e009",
+        "timestamp": 1798398526,
+        "nonce": "0x54a36afb6f9438e144746d08b3604a47235d64045ccd11b5f90435f7a44cd422",
         "tee_quote": {
           "payload": {
             "kind": "veriaudit.simulated_tee_quote.v1",
             "authority": "0x6Eae423082d6971843CC30dcD8258C9eCf2E1aBF",
-            "measurement": "0x366bf57885677a25f96f178eeca8cf300381fc9cdb92578fa5eda38a0995dfdc",
+            "measurement": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
             "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4245",
             "input_hash": "0xcdcc485397d5c2487e93888ade45b4f9a95401603eca1612b4f8acb68068a76b",
-            "output_hash": "0x60e56269e2ae9ce63e5245bac5b520942f42fe73cd63125ab6c65363ec09ddd6",
-            "nonce": "0xcba9ef3793393a26f5d147c60ee4095304d7b1f2516194f7c9805548e193f398",
-            "timestamp": 1798396645
+            "output_hash": "0xfa11354611767ba1192bc3ab2014d91c2a9046794ef12b18d7cc34681719e009",
+            "nonce": "0x54a36afb6f9438e144746d08b3604a47235d64045ccd11b5f90435f7a44cd422",
+            "timestamp": 1798398526
           },
-          "digest": "0xd517108dbab1f1109fd5361833950d5b6f05e55e136f0aea2664166e772c228e",
-          "signature": "0x846e08bd76b59beb068f7aa1607e25364d50c6e8e72857f697361eb60b010471798ce61793e7d3389c32908305f6e43898befad7e173f8b31a9e5368db1c25051b"
+          "digest": "0xa4fe44f66b503936affe19aa29c3d0814f77700561a3f2f6a0a43bb64a118dd6",
+          "signature": "0x7008856a2c06c25ff15501e9ef6c40e34a0a59611a1a9d2eb8051274efd46e466a2e9a83895885e6b862fac07b21496b17dd253ea939610842bb16572dc8c0491b"
         }
       },
-      "digest": "0xc6dae7d1fc1da85f65a4738c3baa104e0e15293f5c42acbfdfda7b46cb1bae84",
-      "provider_signature": "0x049f2622ad2f1c3b07dc595f3101b637639ab37fb1b806b52f202e3a24150d9823dfbbf94082676d4119df5a191ac10a2076e3db95e5f7eb88c9b9e9bead0ef41b",
-      "claimed_model": "0x1788795cec4d794ce664780e2a46a4ff408e48e3fb2ad509173949d685991476",
+      "digest": "0xbed9b8e9a0e8c9fe32ddf44ece3c8c4340f5ac7c96eb2e118a118b1d7243560e",
+      "provider_signature": "0xbdd8ac07fb6792646f26bba80679efeddca03f121b1dc15253a5aaad25a886ac6f6f2525a707d3ee4910335392e384b693e7759070a661d57fc28be2bcc303c61c",
+      "claimed_model": "0x71425a0ed883c46156025d4e9f160c0699fa8581479b3065252fd8c4defac8a1",
       "claimed_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018"
     }
   ]

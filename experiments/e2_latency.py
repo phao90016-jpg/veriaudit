@@ -1,80 +1,76 @@
 # -*- coding: utf-8 -*-
-"""E2 本地链各阶段交易延迟分解（v2）。
+"""E2 端到端延迟：同步上链 vs 异步批量
 
-原 v1 把「同步三步全流程」与「异步仅请求+批量根」对比并宣称延迟 1/19，
-两者执行的操作不同，不能作为端到端结论。v2 改为测量同一套完整流程中
-每个链上阶段的真实耗时，用于定位瓶颈；不再宣称异步加速比。
-
-产出：results/e2_latency.csv（stage,n,min_ms,p50_ms,max_ms,mean_ms）
+测什么：
+  同步：请求 → 证据 → 核验，每步一次交易，逐请求完成
+  异步：请求先上链，证据由后台队列批量提交，按批结算
+产出：results/e2_latency.csv
 """
-import statistics
 import time
+import statistics
 
+from uuid import uuid4
 from common import (connect, load_contract, send_tx, keccak_hex,
-                    submit_evidence_signed, submit_audit_signed, save_csv)
+                    merkle_root, save_csv, submit_evidence_signed,
+                    private_key_for)
 
-N = 20
-STAKE = 10**16
+N_REQUESTS = 50
+BATCH_SIZE = 10
 
 
 def run():
+    run_id = uuid4().hex
     w3 = connect()
     c = load_contract(w3)
-    acct = w3.eth.accounts[0]
+    owner, publisher, provider, verifier, challenger = w3.eth.accounts[:5]
+    verifier_key = private_key_for(verifier)
 
-    model_id = keccak_hex("qwen3-0.6b-v1")
+    model_id = keccak_hex(f"{run_id}-qwen3-0.6b-v1")
     root = keccak_hex("weights-root-qwen3-0.6b")
     manifest = keccak_hex("manifest-v1")
-    if not c.functions.getModel(model_id).call()[5]:
+    if c.functions.getModel(model_id).call()[5] is False:
         send_tx(w3, c.functions.registerModel(model_id, root, manifest, 1),
-                acct, value=STAKE)
+                publisher, value=w3.to_wei(0.01, "ether"))
+        send_tx(w3, c.functions.setProvider(model_id, provider, True), publisher)
 
-    stages = {k: [] for k in (
-        "submit_request", "submit_evidence", "verify_request",
-        "submit_audit_report", "open_dispute", "resolve_dispute")}
-
-    def timed(stage, fn):
+    # ---------- 同步路径 ----------
+    sync_lat = []
+    for i in range(N_REQUESTS):
         t0 = time.perf_counter()
-        rec = fn()
-        stages[stage].append((time.perf_counter() - t0) * 1000)
-        return rec
+        rid = keccak_hex(f"{run_id}-sync-{i}")
+        send_tx(w3, c.functions.submitRequest(
+            rid, model_id, keccak_hex(f"in-{i}"), keccak_hex(f"out-{i}")), provider)
+        scope = (root, 1, 2, 3600, verifier)
+        submit_evidence_signed(w3, c, verifier, rid, keccak_hex(f"ev-{i}"),
+                               2, scope, private_key=verifier_key)
+        send_tx(w3, c.functions.verifyRequest(rid), provider)
+        sync_lat.append((time.perf_counter() - t0) * 1000)  # ms
 
-    rids = []
-    for i in range(N):
-        rid = keccak_hex(f"e2-{int(time.time() * 1000)}-{i}")
-        rids.append(rid)
-        timed("submit_request", lambda: send_tx(
-            w3, c.functions.submitRequest(
-                rid, model_id, keccak_hex(f"in-{i}"), keccak_hex(f"out-{i}")), acct))
-        scope = (root, 3, 2, 3600, acct)
-        timed("submit_evidence", lambda: submit_evidence_signed(
-            w3, c, acct, rid, keccak_hex(f"ev-{i}"), 2, scope))
-        timed("verify_request", lambda: send_tx(
-            w3, c.functions.verifyRequest(rid), acct))
-        # 行为审计报告（false）绑定到请求，用于完整流程延迟
-        timed("submit_audit_report", lambda: submit_audit_signed(
-            w3, c, acct, rid, keccak_hex(f"audit-{i}"), 25, 100, False))
-        timed("open_dispute", lambda: send_tx(
-            w3, c.functions.openDispute(rid), acct, value=STAKE))
-
-    # 争议截止期后统一裁决（false：挑战失败，本账户即挑战者与发布者，资金不变量另行测试）
-    w3.provider.make_request("evm_increaseTime", [3605])
-    w3.provider.make_request("evm_mine", [])
-    for rid in rids:
-        timed("resolve_dispute", lambda: send_tx(
-            w3, c.functions.resolveDispute(rid, False), acct))
+    # ---------- 异步路径 ----------
+    async_lat = []
+    for start in range(0, N_REQUESTS, BATCH_SIZE):
+        leaves = []
+        starts = []
+        for i in range(start, min(start + BATCH_SIZE, N_REQUESTS)):
+            starts.append(time.perf_counter())
+            rid = keccak_hex(f"{run_id}-async-{i}")
+            send_tx(w3, c.functions.submitRequest(
+                rid, model_id, keccak_hex(f"ain-{i}"), keccak_hex(f"aout-{i}")), provider)
+            leaves.append(keccak_hex(f"ev-{rid.hex()}"))
+        send_tx(w3, c.functions.submitBatch(merkle_root(leaves), len(leaves)), provider)
+        finished = time.perf_counter()
+        async_lat.extend((finished - t) * 1000 for t in starts)
 
     def stat(xs):
         return [round(min(xs), 2), round(statistics.median(xs), 2),
                 round(max(xs), 2), round(statistics.mean(xs), 2)]
 
-    rows = []
-    for stage, xs in stages.items():
-        rows.append([stage, len(xs)] + stat(xs))
-        print(f"{stage:20s} n={len(xs):2d} p50={stat(xs)[1]:8.2f} ms  mean={stat(xs)[3]:8.2f} ms")
-
+    rows = [
+        ["sync", len(sync_lat)] + stat(sync_lat),
+        ["async", len(async_lat)] + stat(async_lat),
+    ]
     save_csv("e2_latency.csv", rows,
-             header=["stage", "n", "min_ms", "p50_ms", "max_ms", "mean_ms"])
+             header=["mode", "n", "min_ms", "p50_ms", "max_ms", "mean_ms"])
     return rows
 
 

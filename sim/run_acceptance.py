@@ -406,15 +406,7 @@ def resolve_dispute_flow(ctx: Ctx, sr: ScenarioRun, model_id: str,
              int(r[6]) == 3 and d[0].lower() == challenger.address.lower() and
              int(d[1]) == MIN_STAKE,
              f"status={r[6]} challenger={d[0]}")
-    # 截止期前不得裁决
-    if provider_fault:
-        ok_early, msg_early = chain.expect_revert(
-            ctx.w3, ctx.c.functions.resolveDispute(request_id, True), ctx.owner)
-    else:
-        ok_early, msg_early = chain.expect_revert(
-            ctx.w3, ctx.c.functions.resolveDispute(request_id, False), ctx.owner)
-    sr.check(f"resolve_before_deadline_rejected:{tag}", ok_early, msg_early)
-    chain.advance_time(ctx.w3, CHALLENGE_PERIOD + 5)
+    # 仲裁窗口内裁决（v2.1：请求挑战期内发起、仲裁期内裁决；逾期只能退款）
     resolve_tx = chain.send_tx(
         ctx.w3, ctx.c.functions.resolveDispute(request_id, provider_fault),
         ctx.owner)
@@ -751,17 +743,17 @@ def scenario_hijack_and_auth(ctx: Ctx, sr: ScenarioRun):
             keccak_hex("m"), 1),
         ctx.attacker)
     sr.check("zero_stake_registration_rejected", ok, msg)
-    # 原发布者可在撤销后重新登记新版本
-    tx_r = chain.send_tx(
+    # 版本 ID 不可复用：原发布者也不能覆盖历史模型标识
+    ok, msg = chain.expect_revert(
         ctx.w3,
         ctx.c.functions.registerModel(
             model_id, keccak_hex("v2-root"), keccak_hex("v2-manifest"), 2),
         ctx.publisher, MIN_STAKE)
-    sr.tx("reRegisterByPublisher", tx_r)
+    sr.check("model_id_not_reusable_after_revoke", ok, msg)
     m3 = chain.model_tuple(ctx.c, model_id)
-    sr.check("publisher_can_re_register_revoked_model",
-             bool(m3[5]) and m3[2].lower() == ctx.publisher.address.lower() and
-             m3[0].lower() == keccak_hex("v2-root").lower())
+    sr.check("revoked_model_record_preserved",
+             not bool(m3[5]) and m3[2].lower() == ctx.publisher.address.lower() and
+             m3[0].lower() == ctx.model_a_root.lower())
 
 
 # ---------------------------------------------------------------------------
@@ -798,8 +790,7 @@ def scenario_false_alarm(ctx: Ctx, sr: ScenarioRun):
             ctx.w3, ctx.c.functions.openDispute(rid), ctx.false_challenger,
             MIN_STAKE)
         sr.tx("openDispute:false-alarm", open_tx)
-        chain.advance_time(ctx.w3, CHALLENGE_PERIOD + 5)
-        # 有 false 报告时，错误地判 provider 有责必须被拒绝
+        # 有 false 报告时，错误地判 provider 有责必须被拒绝（仲裁窗口内）
         ok_bad, msg_bad = chain.expect_revert(
             ctx.w3, ctx.c.functions.resolveDispute(rid, True), ctx.owner)
         sr.check("cannot_slash_with_false_report", ok_bad, msg_bad)
@@ -840,7 +831,6 @@ def scenario_deadline_withdraw(ctx: Ctx, sr: ScenarioRun):
     open_tx = chain.send_tx(
         ctx.w3, ctx.c.functions.openDispute(rid), ctx.challenger, MIN_STAKE)
     sr.tx("openDispute:withdraw", open_tx)
-    chain.advance_time(ctx.w3, CHALLENGE_PERIOD + 5)
     ok_noreport, msg_noreport = chain.expect_revert(
         ctx.w3, ctx.c.functions.resolveDispute(rid, True), ctx.owner)
     sr.check("no_fraud_report_no_slash", ok_noreport, msg_noreport)
@@ -852,10 +842,22 @@ def scenario_deadline_withdraw(ctx: Ctx, sr: ScenarioRun):
         ctx.w3, ctx.c.functions.withdrawStake(model_id, MIN_STAKE),
         ctx.publisher)
     sr.check("withdraw_blocked_while_dispute_active", ok_lock, msg_lock)
-    # 误报裁决，活跃争议清零
-    resolve_tx = chain.send_tx(
+    # 仲裁超时：不能再裁决，只能退还挑战金
+    chain.advance_time(ctx.w3, CHALLENGE_PERIOD + 5)
+    ok_closed, msg_closed = chain.expect_revert(
         ctx.w3, ctx.c.functions.resolveDispute(rid, False), ctx.owner)
-    sr.tx("resolveDispute:withdraw", resolve_tx)
+    sr.check("resolve_after_arbitration_deadline_rejected", ok_closed, msg_closed)
+    ch_before = chain.balance(ctx.w3, ctx.challenger.address)
+    refund_tx = chain.send_tx(
+        ctx.w3, ctx.c.functions.refundDispute(rid), ctx.owner)
+    sr.tx("refundDispute:withdraw", refund_tx)
+    r = chain.request_tuple(ctx.c, rid)
+    sr.check("arbitration_timeout_refunded",
+             int(r[6]) == 6 and
+             chain.balance(ctx.w3, ctx.challenger.address) == ch_before + MIN_STAKE,
+             f"status={r[6]}")
+    sr.check("active_disputes_cleared", int(
+        ctx.c.functions.activeDisputes(model_id).call()) == 0)
     # 非发布者不能提现
     ok_un, msg_un = chain.expect_revert(
         ctx.w3, ctx.c.functions.withdrawStake(model_id, MIN_STAKE),

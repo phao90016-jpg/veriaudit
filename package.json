@@ -9,13 +9,14 @@
     "test": "hardhat test",
     "test:unit": "hardhat test",
     "test:sim": "python -m unittest discover -s sim/tests -v",
+    "test:workflow": "python -m unittest discover -s test -v",
     "test:e2e": "node scripts/run_e2e.js --mode stub",
-    "test:e2e:real": "node scripts/run_e2e.js --mode real",
-    "baseline:redteam": "node scripts/run_baseline.js"
+    "test:e2e:real": "node scripts/run_e2e.js --mode real"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
-    "hardhat": "^2.22.0"
+    "hardhat": "^2.22.0",
+    "solc": "0.8.20"
   },
   "dependencies": {
     "playwright-core": "^1.66.1"

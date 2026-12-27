@@ -9,7 +9,7 @@ on:
 jobs:
   unit-and-e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -32,14 +32,31 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Hardhat contract tests (L0)
+      - name: Hardhat contract tests (L0: base + adversarial + lifecycle)
         run: npx hardhat test
 
       - name: Simulation unit tests
         run: python -m unittest discover -s sim/tests -v
 
+      - name: Offline app/statistics tests
+        run: python -m unittest discover -s test -v
+
       - name: End-to-end Stub acceptance (L1, real local chain + provider HTTP + auditor)
         run: npm run test:e2e
+
+      - name: App workflow tests against dedicated local Hardhat node
+        run: |
+          npx hardhat node --hostname 127.0.0.1 > /tmp/hardhat.log 2>&1 &
+          NODE_PID=$!
+          trap 'kill $NODE_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -s -X POST -H 'Content-Type: application/json' \
+              --data '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' \
+              http://127.0.0.1:8545 >/dev/null; then break; fi
+            sleep 0.5
+          done
+          npx hardhat run scripts/deploy.js --network localhost
+          AUDIT_LOCAL_TEST=1 python -m unittest discover -s test -p 'test_workflow.py' -v
 
       - name: Upload acceptance artifacts
         if: always()

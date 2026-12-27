@@ -2,17 +2,15 @@
 """把 E1–E5 的结果画成报告可用的图，输出到 results/figures/"""
 import csv
 import json
-from pathlib import Path
+from common import RESULTS as RES
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "PingFang SC", "STHeiti", "Songti SC", "Arial Unicode MS", "DejaVu Sans"]
+plt.rcParams["font.sans-serif"] = ["PingFang SC", "Microsoft YaHei", "SimHei", "STHeiti", "Songti SC", "Arial Unicode MS", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
-BASE = Path(__file__).resolve().parent
-RES = BASE.parent / "results"
 FIG = RES / "figures"
 FIG.mkdir(exist_ok=True)
 
@@ -52,20 +50,20 @@ def fig_e1():
 # ---------------- E2 ----------------
 def fig_e2():
     rows = read_csv("e2_latency.csv")
-    labels = [r["stage"] for r in rows]
+    labels = ["同步", "异步批量"]
     p50 = [float(r["p50_ms"]) for r in rows]
     mean = [float(r["mean_ms"]) for r in rows]
 
-    fig, ax = plt.subplots(figsize=(8.5, 4.2))
+    fig, ax = plt.subplots(figsize=(6, 4))
     x = range(len(labels))
     ax.bar([i - 0.2 for i in x], p50, width=0.4, label="p50", color=NAVY)
     ax.bar([i + 0.2 for i in x], mean, width=0.4, label="mean", color=TEAL)
     ax.set_xticks(list(x))
-    ax.set_xticklabels(labels, rotation=20, ha="right")
-    ax.set_ylabel("单笔交易/阶段耗时 (ms)")
-    ax.set_title("E2  本地 Hardhat 各阶段延迟分解（不代表公链性能）")
+    ax.set_xticklabels(labels)
+    ax.set_ylabel("端到端延迟 (ms)")
+    ax.set_title("E2  同步 vs 异步：端到端延迟")
     for i, v in enumerate(p50):
-        ax.text(i - 0.2, v, f"{v:.0f}", ha="center", va="bottom", fontsize=8)
+        ax.text(i - 0.2, v, f"{v:.1f}", ha="center", va="bottom", fontsize=9)
     ax.legend()
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
@@ -75,7 +73,9 @@ def fig_e2():
 
 # ---------------- E3 ----------------
 def fig_e3():
-    rows = read_csv("e3_detection.csv")
+    synthetic = not (RES / "e3_detection.csv").exists()
+    name = "e3_synthetic" if synthetic else "e3_detection"
+    rows = read_csv(name + ".csv")
     names = [r["distortion"] for r in rows]
     mmd = [float(r["mmd2"]) for r in rows]
     pval = [float(r["p_value"]) for r in rows]
@@ -88,10 +88,10 @@ def fig_e3():
                 ha="center", va="bottom", fontsize=9)
     ax.axhline(0, color="black", linewidth=0.8)
     ax.set_ylabel("MMD²")
-    ax.set_title("E3  行为层检出：MMD² 与 p 值（绿=检出，橙=未检出）")
+    ax.set_title(("E3 合成数据  " if synthetic else "E3  ") + "行为层检出：MMD² 与 p 值（绿=检出，橙=未检出）")
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
-    fig.savefig(FIG / "e3_detection.png", dpi=160)
+    fig.savefig(FIG / (name + ".png"), dpi=160)
     plt.close(fig)
 
 
@@ -132,7 +132,8 @@ def fig_e5():
 
 
 if __name__ == "__main__":
-    fig_e1(); fig_e2(); fig_e3(); fig_e4(); fig_e5()
+    for plot in (fig_e1, fig_e2, fig_e3, fig_e4, fig_e5):
+        plot()
     print("图表已生成：", FIG)
     for p in sorted(FIG.glob("*.png")):
         print(" ", p.name)

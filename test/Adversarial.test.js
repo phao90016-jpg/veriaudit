@@ -76,25 +76,27 @@ describe("VeriAudit 对抗与安全不变量", function () {
       await expect(
         c.connect(attacker).registerModel(
           ID, ethers.id("evil-root"), ethers.id("evil-manifest"), 2, { value: STAKE })
-      ).to.be.revertedWith("not publisher");
+      ).to.be.revertedWith("model exists");
       const m = await c.getModel(ID);
       expect(m.publisher).to.equal(pub.address);
       expect(m.root).to.equal(ROOT);
       expect(m.stake).to.equal(STAKE);
     });
 
-    it("已撤销模型也只能由原发布者重新登记", async function () {
+    it("已撤销模型 ID 不可复用（防覆盖/历史根保留）", async function () {
       await c.connect(pub).revokeModel(ID);
       await expect(
         c.connect(attacker).registerModel(
           ID, ethers.id("evil-root"), ethers.id("evil-manifest"), 2, { value: STAKE })
-      ).to.be.revertedWith("not publisher");
-      await c.connect(pub).registerModel(
-        ID, ethers.id("v2-root"), ethers.id("v2-manifest"), 2, { value: STAKE });
+      ).to.be.revertedWith("model exists");
+      await expect(
+        c.connect(pub).registerModel(
+          ID, ethers.id("v2-root"), ethers.id("v2-manifest"), 2, { value: STAKE })
+      ).to.be.revertedWith("model exists");
       const m = await c.getModel(ID);
-      expect(m.active).to.equal(true);
-      expect(m.version).to.equal(2);
-      expect(m.stake).to.equal(STAKE * 2n);
+      expect(m.active).to.equal(false);
+      expect(m.root).to.equal(ROOT);
+      expect(m.publisher).to.equal(pub.address);
     });
 
     it("零质押/零版本/零清单被拒", async function () {
@@ -151,7 +153,7 @@ describe("VeriAudit 对抗与安全不变量", function () {
       const sig = await signEvidence(rid, ethers.id("fake"), 2, s, attacker);
       await expect(
         c.connect(attacker).submitEvidence(rid, ethers.id("fake"), 2, s, sig)
-      ).to.be.revertedWith("not verifier");
+      ).to.be.revertedWith("unauthorized verifier");
     });
 
     it("白名单 verifier 地址但由攻击者签名被拒（防伪造签名）", async function () {
@@ -245,7 +247,7 @@ describe("VeriAudit 对抗与安全不变量", function () {
       const sig = await signEvidence(ridLate, ethers.id("ev"), 2, s, ver);
       await expect(
         c.connect(ver).submitEvidence(ridLate, ethers.id("ev"), 2, s, sig)
-      ).to.be.revertedWith("evidence after deadline");
+      ).to.be.revertedWith("evidence deadline passed");
       await c.expireRequest(ridLate);
       expect((await c.getRequest(ridLate)).status).to.equal(5n);
     });
@@ -298,11 +300,11 @@ describe("VeriAudit 对抗与安全不变量", function () {
       let sig = await signAudit(rid, digest, 25, 100, true, attacker);
       await expect(
         c.connect(attacker).submitAuditReport(rid, digest, 25, 100, true, sig)
-      ).to.be.revertedWith("not verifier");
+      ).to.be.revertedWith("unauthorized verifier");
 
       await expect(
         c.connect(ver).submitAuditReport(rid, digest, 25, 100, true, sig)
-      ).to.be.revertedWith("not verifier");
+      ).to.be.revertedWith("unauthorized verifier");
 
       const sigTooFew = await signAudit(rid, digest, 3, 100, true, ver);
       await expect(
@@ -328,7 +330,7 @@ describe("VeriAudit 对抗与安全不变量", function () {
       // 用 rid2 的签名去提交 rid3：绑定不同，恢复出的地址不是白名单审计员
       await expect(
         c.connect(ver).submitAuditReport(rid3, ethers.id("rep-2"), 25, 100, true, sig2)
-      ).to.be.revertedWith("not verifier");
+      ).to.be.revertedWith("unauthorized verifier");
 
       const ridLate = ethers.id("r-audit-late");
       await makeRequest(ridLate);
@@ -344,7 +346,7 @@ describe("VeriAudit 对抗与安全不变量", function () {
       const sig = await signAudit(rid, digest, 25, 100, true, ver);
       await expect(
         c.connect(ver).submitAuditReport(rid, digest, 25, 100, false, sig)
-      ).to.be.revertedWith("not verifier");
+      ).to.be.revertedWith("unauthorized verifier");
     });
   });
 
@@ -360,13 +362,20 @@ describe("VeriAudit 对抗与安全不变量", function () {
       await c.verifyRequest(rid);
     });
 
-    it("截止期前不能裁决，且只有 owner 能裁决", async function () {
+    it("只有 owner 能裁决；仲裁超时后只能退款", async function () {
       await c.connect(chal).openDispute(rid, { value: STAKE });
-      await increaseTime(100);
-      await expect(c.resolveDispute(rid, false)).to.be.revertedWith("dispute active");
-      await increaseTime(3601);
       await expect(c.connect(chal).resolveDispute(rid, false))
         .to.be.revertedWith("not owner");
+      await increaseTime(3601);
+      await expect(c.resolveDispute(rid, false))
+        .to.be.revertedWith("arbitration closed");
+      const before = await ethers.provider.getBalance(chal.address);
+      const tx = await c.connect(chal).refundDispute(rid);
+      const receipt = await tx.wait();
+      expect(await ethers.provider.getBalance(chal.address))
+        .to.equal(before - await gasOf(receipt) + STAKE);
+      expect((await c.getRequest(rid)).status).to.equal(6n);
+      expect(await c.activeDisputes(ID)).to.equal(0n);
     });
 
     it("无欺诈报告不得判有责；误报时挑战者质押归发布者", async function () {
@@ -374,11 +383,8 @@ describe("VeriAudit 对抗与安全不变量", function () {
       const chalBefore = await ethers.provider.getBalance(chal.address);
       const openTx = await c.connect(chal).openDispute(rid, { value: STAKE });
       const openReceipt = await openTx.wait();
-      await increaseTime(3601);
       await expect(c.resolveDispute(rid, true)).to.be.revertedWith("no fraud report");
-      const resolveTx = await c.resolveDispute(rid, false);
-      const resolveReceipt = await resolveTx.wait();
-      expect(resolveReceipt).to.not.equal(null);
+      await c.resolveDispute(rid, false);
       const pubAfter = await ethers.provider.getBalance(pub.address);
       const chalAfter = await ethers.provider.getBalance(chal.address);
       expect(pubAfter - pubBefore).to.equal(STAKE);
@@ -397,7 +403,6 @@ describe("VeriAudit 对抗与安全不变量", function () {
       const chalBefore = await ethers.provider.getBalance(chal.address);
       const openTx = await c.connect(chal).openDispute(rid, { value: STAKE });
       const openReceipt = await openTx.wait();
-      await increaseTime(3601);
       await expect(c.resolveDispute(rid, false)).to.be.revertedWith("fraud report exists");
       const stakeBefore = (await c.getModel(ID)).stake;
       await c.resolveDispute(rid, true);
@@ -452,7 +457,6 @@ describe("VeriAudit 对抗与安全不变量", function () {
       await c.connect(pub).revokeModel(ID);
       await expect(c.connect(pub).withdrawStake(ID, STAKE))
         .to.be.revertedWith("dispute active");
-      await increaseTime(3601);
       await c.resolveDispute(rid, false);
       await c.connect(pub).withdrawStake(ID, STAKE);
       expect((await c.getModel(ID)).stake).to.equal(0n);

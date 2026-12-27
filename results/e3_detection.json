@@ -1,0 +1,58 @@
+{
+  "source": "local",
+  "base": "../models/Qwen3-0.6B",
+  "swap": "../models/Qwen2.5-0.5B-Instruct",
+  "skipped": [],
+  "seed": 0,
+  "repeats": 1,
+  "trials": {
+    "ref": [
+      {
+        "seed": 0,
+        "mmd2": -0.023568780526024236,
+        "p_value": 0.5104895104895105,
+        "detected": false
+      }
+    ],
+    "swap": [
+      {
+        "seed": 0,
+        "mmd2": 0.03306532003498498,
+        "p_value": 0.000999000999000999,
+        "detected": true
+      }
+    ],
+    "template": [
+      {
+        "seed": 0,
+        "mmd2": 0.06209658837117607,
+        "p_value": 0.000999000999000999,
+        "detected": true
+      }
+    ],
+    "quantize": [
+      {
+        "seed": 0,
+        "mmd2": 0.0005850856129254733,
+        "p_value": 0.002997002997002997,
+        "detected": true
+      }
+    ]
+  },
+  "alpha": 0.05,
+  "rates": {
+    "ref": 0.0,
+    "swap": 1.0,
+    "template": 1.0,
+    "quantize": 1.0
+  },
+  "samples_per_group": 25,
+  "permutations": 1000,
+  "prompts": [
+    "用一句话解释什么是哈希。",
+    "区块链为什么能防篡改？",
+    "什么是零知识证明？",
+    "模型权重文件为什么需要校验？",
+    "简单说说什么是数字签名。"
+  ]
+}
