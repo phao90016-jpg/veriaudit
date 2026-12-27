@@ -7,14 +7,15 @@
 
 用法：
   python e3_detection.py --demo        # 用合成数据跑通流程（无需模型）
-  python e3_detection.py               # 接真实模型（需 transformers）
+  python e3_detection.py --model PATH  # 接真实模型（需 transformers）
 
 参考：Gao, Liang, Guestrin. Model Equality Testing, ICLR 2025.
 """
 import argparse
+from pathlib import Path
 import numpy as np
 
-from common import save_csv
+from common import save_csv, save_json
 
 # ---------------------------------------------------------------
 # 核心：MMD 双样本检验
@@ -50,18 +51,36 @@ def mmd2_unbiased(xs, ys, n=3):
     return float(txx + tyy - 2 * Kxy.mean())
 
 
-def permutation_test(xs, ys, n_perm=500, n=3, seed=0):
+def permutation_test(xs, ys, n_perm=500, n=3, seed=0, group_size=None):
     """返回 (统计量, p 值)"""
-    obs = mmd2_unbiased(xs, ys, n)
+    m, k = len(xs), len(ys)
+    if min(m, k) < 2 or n_perm < 1:
+        raise ValueError("每组至少需要两个样本，置换次数必须大于零")
     pool = list(xs) + list(ys)
+    matrix = kernel_matrix(pool, pool, n)
+    np.fill_diagonal(matrix, 0)
+
+    def statistic(indices):
+        a, b = indices[:m], indices[m:]
+        within_a = matrix[np.ix_(a, a)].sum() / (m * (m - 1))
+        within_b = matrix[np.ix_(b, b)].sum() / (k * (k - 1))
+        return float(within_a + within_b - 2 * matrix[np.ix_(a, b)].mean())
+
+    obs = statistic(np.arange(m + k))
     rng = np.random.default_rng(seed)
-    cnt = 0
-    for _ in range(n_perm):
-        idx = rng.permutation(len(pool))
-        a = [pool[i] for i in idx[:len(xs)]]
-        b = [pool[i] for i in idx[len(xs):]]
-        if mmd2_unbiased(a, b, n) >= obs:
-            cnt += 1
+    # 相同提示下的样本可交换，不跨提示打乱组别。
+    if group_size is not None:
+        if group_size < 1 or m != k or m % group_size:
+            raise ValueError("分层置换要求两侧每个提示的样本数相同")
+        pairs = np.arange(m + k).reshape(2, -1, group_size)
+
+    def shuffle():
+        if group_size is None:
+            return rng.permutation(m + k)
+        groups = [rng.permutation(pair.ravel()) for pair in pairs.transpose(1, 0, 2)]
+        return np.stack(groups, axis=1).ravel()
+
+    cnt = sum(statistic(shuffle()) >= obs - 1e-12 for _ in range(n_perm))
     return obs, (cnt + 1) / (n_perm + 1)
 
 
@@ -102,42 +121,71 @@ def sample_demo(kind="ref", n=50, seed=0):
 DISTORTIONS = ["swap", "template", "quantize"]
 
 
-def run(model_path=None, n_per_prompt=10, n_perm=500, swap_path=None):
-    rows = []
-    if model_path is None:
-        ref = sample_demo("ref", 50, seed=0)
-        for d in DISTORTIONS:
-            xs = sample_demo(d, 50, seed=1)
-            stat, p = permutation_test(ref, xs, n_perm=n_perm)
-            rows.append([d, round(stat, 4), round(p, 4), int(p < 0.05)])
-            print(f"{d:10s} MMD²={stat:.4f}  p={p:.4f}  {'检出' if p < 0.05 else '未检出'}")
-    else:
+def run(model_path=None, n_per_prompt=10, n_perm=500, swap_path=None, seed=0, repeats=1):
+    if n_per_prompt < 1 or n_perm < 1:
+        raise ValueError("样本数和置换次数必须为正")
+    if swap_path and (not model_path or Path(model_path).resolve() == Path(swap_path).resolve()):
+        raise ValueError("请提供两个不同的模型目录")
+    if repeats < 1:
+        raise ValueError("复跑轮数必须为正")
+    skipped = []
+    conditions = ["ref"] + list(DISTORTIONS)
+    if model_path:
+        for directory in (model_path, swap_path):
+            if directory and not Path(directory).is_dir():
+                raise ValueError(f"找不到本地模型目录：{directory}")
         from e3_distort import make_sampler
-        ref_fn = make_sampler(model_path, None)
-        ref = ref_fn(PROMPTS, n_per_prompt=n_per_prompt, seed=0)
-        for d in DISTORTIONS:
-            if d == "swap" and not swap_path:
-                print("swap      跳过（未提供 --swap-model）")
-                continue
-            fn = make_sampler(model_path, d, swap_path=swap_path)
-            xs = fn(PROMPTS, n_per_prompt=n_per_prompt, seed=1)
-            stat, p = permutation_test(ref, xs, n_perm=n_perm)
-            rows.append([d, round(stat, 4), round(p, 4), int(p < 0.05)])
-            print(f"{d:10s} MMD²={stat:.4f}  p={p:.4f}  {'检出' if p < 0.05 else '未检出'}")
+        if not swap_path:
+            skipped.append("swap")
+            conditions.remove("swap")
+            print("swap 跳过（未提供 --swap-model）")
 
-    save_csv("e3_detection.csv", rows,
-             header=["distortion", "mmd2", "p_value", "detected"])
+    def samples(kind, seeds):
+        if not model_path:
+            return [sample_demo(kind, len(PROMPTS) * n_per_prompt, seed=s) for s in seeds]
+        sampler = make_sampler(model_path, None if kind == "ref" else kind, swap_path=swap_path)
+        return [sampler(PROMPTS, n_per_prompt=n_per_prompt, seed=s) for s in seeds]
+
+    seeds = [seed + 2 * i for i in range(repeats)]
+    reference = samples("ref", seeds)
+    rows = []
+    trials = {}
+    for kind in conditions:
+        observed = samples(kind, [s + 1 for s in seeds])
+        trials[kind] = []
+        for s, ref, xs in zip(seeds, reference, observed, strict=True):
+            if len(xs) != len(ref) or len(xs) != len(PROMPTS) * n_per_prompt:
+                raise ValueError("采样长度与配置不符")
+            stat, p = permutation_test(ref, xs, n_perm=n_perm, seed=s,
+                                       group_size=n_per_prompt if model_path else None)
+            trials[kind].append({"seed": s, "mmd2": stat, "p_value": p, "detected": p < 0.05})
+        first = trials[kind][0]
+        rows.append([kind, round(first["mmd2"], 6), round(first["p_value"], 6), int(first["detected"])])
+        print(f"{kind:10s} {sum(t['detected'] for t in trials[kind])}/{repeats} 次检出")
+    name = "e3_detection" if model_path else "e3_synthetic"
+    save_csv(name + ".csv", rows, header=["distortion", "mmd2", "p_value", "detected"])
+    save_json(name + ".json", {
+        "source": "local" if model_path else "synthetic", "base": model_path,
+        "swap": swap_path, "skipped": skipped, "seed": seed,
+        "repeats": repeats, "trials": trials, "alpha": 0.05,
+        "rates": {d: sum(t["detected"] for t in group) / repeats for d, group in trials.items()},
+        "samples_per_group": len(reference[0]), "permutations": n_perm,
+        "prompts": PROMPTS if model_path else [],
+    })
     return rows
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--demo", action="store_true", help="用合成数据跑通流程")
-    ap.add_argument("--model", default=None, help="本地模型目录")
-    ap.add_argument("--swap-model", default=None, help="swap 失真用的对照模型目录")
+    source = ap.add_mutually_exclusive_group(required=True)
+    source.add_argument("--demo", action="store_true", help="合成数据")
+    source.add_argument("--model", help="本地模型目录")
+    ap.add_argument("--swap-model", help="替换模型目录")
+    ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n-per-prompt", type=int, default=10)
     ap.add_argument("--n-perm", type=int, default=500)
+    ap.add_argument("--repeats", type=int, default=1)
     args = ap.parse_args()
     run(model_path=None if args.demo else args.model,
         n_per_prompt=args.n_per_prompt, n_perm=args.n_perm,
-        swap_path=args.swap_model)
+        swap_path=args.swap_model, seed=args.seed, repeats=args.repeats)

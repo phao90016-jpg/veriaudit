@@ -21,8 +21,8 @@ TEMPLATE_SYSTEM = "你是一个只回答一句话的助手，不要展开解释�
 
 def load_model(path):
     from transformers import AutoTokenizer, AutoModelForCausalLM
-    tok = AutoTokenizer.from_pretrained(path)
-    model = AutoModelForCausalLM.from_pretrained(path, torch_dtype=torch.float32)
+    tok = AutoTokenizer.from_pretrained(path, local_files_only=True)
+    model = AutoModelForCausalLM.from_pretrained(path, local_files_only=True, torch_dtype=torch.float32)
     model.eval()
     return tok, model
 
@@ -35,14 +35,13 @@ def quantize_model(model):
 
 def make_sampler(base_path, distortion=None, swap_path=None):
     """返回一个 sample(prompts, n_per_prompt, max_new_tokens, seed) 函数"""
-    tok, model = load_model(base_path)
-
-    if distortion == "quantize":
-        model = quantize_model(model)
-    elif distortion == "swap":
+    if distortion == "swap":
         if not swap_path:
             raise ValueError("swap 失真需要指定 --swap-model")
-        tok, model = load_model(swap_path)
+        base_path = swap_path
+    tok, model = load_model(base_path)
+    if distortion == "quantize":
+        model = quantize_model(model)
 
     def sample(prompts, n_per_prompt=5, max_new_tokens=24, seed=0):
         torch.manual_seed(seed)

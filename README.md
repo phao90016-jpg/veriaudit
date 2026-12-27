@@ -1,11 +1,6 @@
 # VeriAudit
 
-> 可验证 AI 推理的区块链审计原型 —— 如何证明服务商没有调包你的模型
-
-**课程**：《区块链导论》专题研究  
-**内容**：调研综述（30+ 页）+ 原型系统 + 实验数据
-
----
+> 在本地链上核对模型登记、推理请求和证据声明，追踪争议结算。
 
 ## 这是什么
 
@@ -43,7 +38,7 @@ struct Scope {
 }
 ```
 
-`verifyRequest` 做四项检查：模型根一致、覆盖含前向、环境非空、时间偏差不超限。任一项不满足，核验就不通过。
+提交证据时合约检查验证者授权和请求期限。只读 `checkScope` 和写入状态的 `verifyRequest` 复用相同规则，比较模型根、覆盖范围、执行环境、时间偏差。区块时间以实际交证时为准。撤销授权后，原先合法接收的证据仍可核验。
 
 ---
 
@@ -51,7 +46,7 @@ struct Scope {
 
 ```
 ┌──────────────────────────────────────────────┐
-│  Streamlit 界面（模型登记 / 请求与证据 / 核验 / 争议 / 审计查询） │
+│  Streamlit 界面（模型登记 / 请求审计 / 证据核验 / 争议 / 记录导出） │
 └──────────────────────┬───────────────────────┘
                        │ web3.py
 ┌──────────────────────▼───────────────────────┐
@@ -69,138 +64,80 @@ struct Scope {
 
 ---
 
-## 快速开始
+## 安装与运行
 
-### 前置
-
-- Node.js 18+
-- Python 3.10+
-- npm
-
-### 1. 安装依赖
+建议使用 Node.js 22 或 24、Python 3.12。在项目根目录执行以下命令。
 
 ```bash
-npm install --include=dev
-pip install -r requirements.txt
-```
-
-### 2. 编译与测试
-
-```bash
-npx hardhat compile
+npm ci
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 npx hardhat test
+python scripts/start.py
 ```
 
-18 个测试全部通过（登记 / 留痕 / 证据 / 批量 / 超时 / 争议）。
+打开 http://127.0.0.1:8501。Windows 可在虚拟环境中运行 `python scripts/start.py`。启动器编译合约，按需拉起 Hardhat 并检查部署。退出时会关闭由它启动的临时节点。保留节点可用下面的独立进程方式。
 
-### 3. 启动本地链
+| 终端 | 命令 | 作用 |
+| --- | --- | --- |
+| A | `npm run node -- --hostname 127.0.0.1` | 启动本地链，关闭时内存状态丢失 |
+| B | `npm run deploy` | 新建部署，导出 ABI、区块与代码哈希，授权本地验证者 |
+| B | `python experiments/seed_demo.py` | 可选，添加三条预设请求 |
+| B | `python -m streamlit run app.py --server.address=127.0.0.1` | 启动审计工作台 |
+
+更换合约后需重新部署。地址默认来自 `experiments/contract.json`。手动指定合约可设置 `CONTRACT_ADDRESS` 和 `ABI_PATH`。自动启动使用本地 127.0.0.1:8545，支持的链号为 31337。节点断开时先恢复 RPC，再重新连接。节点重置时重新部署。首次安装需要网络，编译器由 npm 锁文件提供。
+
+## 请求审计
+
+1. 从「模型与新请求」登记唯一的版本标识。输入文本会去除首尾空白并按 UTF-8 取 Keccak，已有摘要可填 0x 加 64 个十六进制字符。模型撤销后仍保留历史依据。
+2. 输入请求标识、输入与输出，提交后自动选中对应记录。也可用侧栏创建匹配样例。样例使用文本摘要。
+3. 验证者在截止前提交唯一证据。工作台展示登记根、声明根、覆盖范围、环境和交证偏差。预检通过后点击「执行核验」，交易确认后状态更新。
+4. 挑战期从请求登记开始，默认 3600 秒。截止时仍可交证和挑战。到期后未交证可标记过期，声明不符可标记拒绝，及时提交的有效声明仍可核验。
+5. 争议期间冻结证据。仲裁者在独立期限内裁决。服务商有责时挑战者获得挑战金与模型当前质押的一半，误报时发布者获得挑战金。仲裁逾期可退还挑战金。
+6. 最近列表显示 30 条链上记录。更早记录可用原始请求名称或完整 ID 查询。「记录与导出」提供事件、交易哈希和 JSON 快照。
+
+本地节点前五个账户分别模拟仲裁者、发布者、服务商、验证者、挑战者。界面可以操作所有角色，仅限可信本机使用。声明匹配依赖授权验证者，未对证明文件或实际执行过程做独立验证。
+
+## 回归测试
 
 ```bash
-npx hardhat node
+npx hardhat test
+python -m unittest discover -s test
+# 在已部署的专用本地节点上额外运行会写入状态的界面用例
+AUDIT_LOCAL_TEST=1 python -m unittest discover -s test -v
+# 本机 Chrome 读取正在运行的工作台
+SHOT_DIR=cache/screens node scripts/screenshot.js
 ```
 
-保持运行。
+## 实验复现
 
-### 4. 部署合约
-
-另开一个终端：
+在专用节点上运行。E4 推进整个节点的时间，会改变其他请求的有效期。选择独立目录可保留仓库原始结果。以下为 Bash 命令。
 
 ```bash
-npx hardhat run scripts/deploy.js --network localhost
+export RESULTS_DIR="$PWD/cache/run-01"
+python experiments/e1_gas.py
+python experiments/e2_latency.py
+python experiments/e5_dispute.py
+python experiments/e4_attack.py
+python experiments/e3_detection.py --demo --seed 0 --repeats 10
+python experiments/plot_results.py
 ```
 
-会打印合约地址，并生成 `experiments/abi.json`。
+| 实验 | 测量与解释 |
+| --- | --- |
+| E1 | 对比独立请求登记总 Gas 和批次根提交 Gas。后者只存根与计数，链下仍需维护逐条材料 |
+| E2 | 同步路径计至逐请求核验回执，异步路径含每条请求等待批次根确认的时间。两者处理内容不同 |
+| E3 | 用 MMD 置换检验比较输出。合成流程写入 e3_synthetic，真实采样写入 e3_detection。单次 p 值不能直接解释为检出率 |
+| E4 | 检查重复请求、声明不符、版本撤销、重复证据、过期和质押不足 |
+| E5 | 记录核验通过、服务商有责和误报三种流程的交易与终态 |
 
-### 5. 造演示数据
+E3 每轮使用独立种子生成参考样本和同源对照，按条件记录 MMD²、p 值及检出标记。CSV 和图表展示首轮，JSON 的 trials 和 rates 保存全部轮次及各条件的检出比例。ref 是同源对照。真实采样在每个提示内部置换标签。合成数据只用于检验统计程序。
+
+真实采样需另装兼容的 PyTorch 和 Transformers，并准备本地模型目录。缺少对照时会标注跳过 swap。结果目录下的 JSON 保存模式、种子、置换次数和来源。仓库 results/ 为历史测量，旧版 E2 没有计入每个请求的完整排队时间。
 
 ```bash
-# PowerShell
-$env:RPC_URL="http://127.0.0.1:8545"
-$env:CONTRACT_ADDRESS="0x5FbDB2315678afecb367f032d93F642f64180aa3"
-cd experiments
-python seed_demo.py
-```
-
-### 6. 启动界面
-
-```bash
-cd ..
-streamlit run app.py
-```
-
-打开 http://localhost:8501。
-
-> Windows 可以直接运行 `.\启动.ps1`，脚本会自动完成上面几步。
-
----
-
-## 界面
-
-| 页签 | 做什么 |
-|---|---|
-| ① 模型登记 | 填模型标识、版本、质押 → 登记模型 |
-| ② 请求与证据 | 提交请求；勾选声明域（覆盖范围 / 环境 / 时间偏差）→ 提交证据 |
-| ③ 核验 | 检查声明域是否一致，显示请求详情 |
-| ④ 争议 | 质押发起挑战、仲裁裁决 |
-| ⑤ 审计查询 | 输入请求标识，查看状态、证据、声明域与请求记录 |
-
-左侧栏有「▶ 一键演示完整流程」按钮。
-
-![模型登记](screenshots/01_模型登记.png)
-![审计查询](screenshots/05_审计查询.png)
-
----
-
-## 实验
-
-| 编号 | 测什么 | 结果 | 文件 |
-|---|---|---|---|
-| E1 | 单请求上链 vs 批量 Merkle 根的 gas | 143,709 vs 51,090；N=1000 省 2,811 倍 | `results/e1_gas.csv` |
-| E2 | 同步 vs 异步的端到端延迟 | p50 164.29 ms vs 8.91 ms（约 1/19） | `results/e2_latency.csv` |
-| E3 | 行为层 MMD 检出率 | 换系统提示检出（p=0.005）；int8 量化未检出（p=0.174） | `results/e3_detection.csv` |
-| E4 | 六类攻击是否被拦截 | 6/6 全部拦截 | `results/e4_attack.csv` |
-| E5 | 三种争议流程 | 正常 / 作弊 / 误报 状态流转正确 | `results/e5_dispute.json` |
-
-重新出图：
-
-```bash
-cd experiments
-python plot_results.py
-```
-
-E3 真实模型实验（需要 torch + transformers，较慢）：
-
-```bash
-python e3_detection.py --model "C:/path/to/Qwen3-0.6B" --n-per-prompt 5
-```
-
----
-
-## 项目结构
-
-```
-veriaudit/
-├── contracts/
-│   ├── IVeriAudit.sol      合约接口
-│   └── VeriAudit.sol       实现
-├── test/VeriAudit.test.js  18 个单元测试
-├── scripts/
-│   ├── deploy.js           部署 + 导出 ABI
-│   └── screenshot.js       界面截图（playwright-core）
-├── experiments/
-│   ├── common.py           公共工具
-│   ├── e1_gas.py … e5_dispute.py
-│   ├── e3_distort.py       E3 失真构造
-│   ├── plot_results.py     画图
-│   └── seed_demo.py        造演示数据
-├── results/                CSV / JSON / figures
-├── screenshots/            界面截图
-├── app.py                  Streamlit 界面
-├── hardhat.config.js
-├── package.json
-├── requirements.txt
-├── 启动.ps1
-└── LICENSE
+python experiments/e3_detection.py --model /path/base --swap-model /path/other --n-per-prompt 5 --seed 0
 ```
 
 ---
@@ -211,8 +148,9 @@ veriaudit/
 2. **仲裁中心化**：`resolveDispute` 只有 owner 能调，后续可换多签或陪审。
 3. **罚没简化**：罚没发布者质押的一半。
 4. **E2 延迟依赖本地链**：Hardhat 自动出块，绝对数值不可外推到公链，只能做相对比较。
-5. **E3 样本量有限**：25 条/条件；`swap` 因缺对照模型未跑。
+5. **历史 E3 样本量有限**：25 条/条件；`swap` 因缺对照模型未跑。
 6. **批量提交不逐条存证**：`submitBatch` 只存 Merkle 根，逐条记录在链下。
+7. **质押退出**：当前质押没有主动赎回入口，资金仅用于本地结算。合约收款方拒收 ETH 会使支付回滚。
 
 ---
 

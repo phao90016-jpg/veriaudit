@@ -1,5 +1,19 @@
 require("@nomicfoundation/hardhat-toolbox");
 
+// 使用 lockfile 固定的 solc-js，编译时无需下载二进制文件。
+const { subtask } = require("hardhat/config");
+const { TASK_COMPILE_SOLIDITY_GET_SOLC_BUILD } = require("hardhat/builtin-tasks/task-names");
+
+subtask(TASK_COMPILE_SOLIDITY_GET_SOLC_BUILD).setAction(async ({ solcVersion }, _, runSuper) => {
+  if (solcVersion !== require("solc/package.json").version) return runSuper();
+  return {
+    compilerPath: require.resolve("solc/soljson.js"),
+    isSolcJs: true,
+    version: solcVersion,
+    longVersion: require("solc").version(),
+  };
+});
+
 /** @type import('hardhat/config').HardhatUserConfig */
 module.exports = {
   solidity: {

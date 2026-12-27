@@ -2,17 +2,15 @@
 """把 E1–E5 的结果画成报告可用的图，输出到 results/figures/"""
 import csv
 import json
-from pathlib import Path
+from common import RESULTS as RES
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["font.sans-serif"] = ["PingFang SC", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
-BASE = Path(__file__).resolve().parent
-RES = BASE.parent / "results"
 FIG = RES / "figures"
 FIG.mkdir(exist_ok=True)
 
@@ -75,7 +73,9 @@ def fig_e2():
 
 # ---------------- E3 ----------------
 def fig_e3():
-    rows = read_csv("e3_detection.csv")
+    synthetic = not (RES / "e3_detection.csv").exists()
+    name = "e3_synthetic" if synthetic else "e3_detection"
+    rows = read_csv(name + ".csv")
     names = [r["distortion"] for r in rows]
     mmd = [float(r["mmd2"]) for r in rows]
     pval = [float(r["p_value"]) for r in rows]
@@ -88,10 +88,10 @@ def fig_e3():
                 ha="center", va="bottom", fontsize=9)
     ax.axhline(0, color="black", linewidth=0.8)
     ax.set_ylabel("MMD²")
-    ax.set_title("E3  行为层检出：MMD² 与 p 值（绿=检出，橙=未检出）")
+    ax.set_title(("E3 合成数据  " if synthetic else "E3  ") + "行为层检出：MMD² 与 p 值（绿=检出，橙=未检出）")
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
-    fig.savefig(FIG / "e3_detection.png", dpi=160)
+    fig.savefig(FIG / (name + ".png"), dpi=160)
     plt.close(fig)
 
 
@@ -132,7 +132,8 @@ def fig_e5():
 
 
 if __name__ == "__main__":
-    fig_e1(); fig_e2(); fig_e3(); fig_e4(); fig_e5()
+    for plot in (fig_e1, fig_e2, fig_e3, fig_e4, fig_e5):
+        plot()
     print("图表已生成：", FIG)
     for p in sorted(FIG.glob("*.png")):
         print(" ", p.name)

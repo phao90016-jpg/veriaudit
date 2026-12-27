@@ -33,3 +33,6 @@ experiments/contract.json
 # 系统文件
 .DS_Store
 Thumbs.db
+
+# 本地产品文档和开发记录
+/mvp-docs/
