@@ -1,0 +1,153 @@
+{
+  "schema": "veriaudit.acceptance.v1",
+  "run_id": "1798395640581",
+  "mode": "stub",
+  "started_at": 1798395640,
+  "finished_at": 1798395640,
+  "elapsed_s": 0.0,
+  "rpc_url": "http://127.0.0.1:18545",
+  "contract_address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "model_a_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
+  "model_b_root": "0xf09d082bdf3b818116f0a68b4d347ea05fc9952e8463b67a879cd2d5fed9750d",
+  "audit_config": {
+    "n_per_prompt": 5,
+    "n_perm": 1000,
+    "alpha": 0.01,
+    "prompts": [
+      "用一句话解释什么是哈希。",
+      "区块链为什么能防篡改？",
+      "什么是零知识证明？",
+      "模型权重文件为什么需要校验？",
+      "简单说说什么是数字签名。"
+    ]
+  },
+  "setup_notes": [
+    "verifier whitelisted: 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+    "challengePeriod=3600"
+  ],
+  "summary": {
+    "total": 9,
+    "passed": 0,
+    "failed": 9,
+    "all_passed": false
+  },
+  "scenarios": [
+    {
+      "id": "S0",
+      "name": "诚实基线：TEE 证据通过 + 行为审计不显著",
+      "passed": false,
+      "checks": [],
+      "audits": [],
+      "txs": [],
+      "notes": [],
+      "error": "ProtocolUnsupported: 合约缺少函数 setProvider()",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 1043, in main\n    fn(ctx, sr)\n    ~~^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 463, in scenario_honest\n    setup_model(ctx, sr, model_id, ctx.model_a_root)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 192, in setup_model\n    raise chain.ProtocolUnsupported(f\"合约缺少函数 {fn_name}()\")\nsim.chain.ProtocolUnsupported: 合约缺少函数 setProvider()\n",
+      "failed_checks": [],
+      "elapsed_s": 0.0
+    },
+    {
+      "id": "S1",
+      "name": "模型掉包：声称 A 实为 B",
+      "passed": false,
+      "checks": [],
+      "audits": [],
+      "txs": [],
+      "notes": [],
+      "error": "ProtocolUnsupported: 合约缺少函数 setProvider()",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 1043, in main\n    fn(ctx, sr)\n    ~~^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 952, in <lambda>\n    (\"S1\", \"模型掉包：声称 A 实为 B\", lambda ctx, sr: scenario_deception(ctx, sr, \"swap\")),\n                                                      ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 512, in scenario_deception\n    setup_model(ctx, sr, model_id, ctx.model_a_root)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 192, in setup_model\n    raise chain.ProtocolUnsupported(f\"合约缺少函数 {fn_name}()\")\nsim.chain.ProtocolUnsupported: 合约缺少函数 setProvider()\n",
+      "failed_checks": [],
+      "elapsed_s": 0.0
+    },
+    {
+      "id": "S2",
+      "name": "隐藏系统提示：声称原版 A 实为改模板 A",
+      "passed": false,
+      "checks": [],
+      "audits": [],
+      "txs": [],
+      "notes": [],
+      "error": "ProtocolUnsupported: 合约缺少函数 setProvider()",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 1043, in main\n    fn(ctx, sr)\n    ~~^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 953, in <lambda>\n    (\"S2\", \"隐藏系统提示：声称原版 A 实为改模板 A\", lambda ctx, sr: scenario_deception(ctx, sr, \"template\")),\n                                                                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 512, in scenario_deception\n    setup_model(ctx, sr, model_id, ctx.model_a_root)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 192, in setup_model\n    raise chain.ProtocolUnsupported(f\"合约缺少函数 {fn_name}()\")\nsim.chain.ProtocolUnsupported: 合约缺少函数 setProvider()\n",
+      "failed_checks": [],
+      "elapsed_s": 0.0
+    },
+    {
+      "id": "S3",
+      "name": "int8 量化降级：低功效下的证据边界",
+      "passed": false,
+      "checks": [],
+      "audits": [],
+      "txs": [],
+      "notes": [],
+      "error": "ProtocolUnsupported: 合约缺少函数 setProvider()",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 1043, in main\n    fn(ctx, sr)\n    ~~^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 954, in <lambda>\n    (\"S3\", \"int8 量化降级：低功效下的证据边界\", lambda ctx, sr: scenario_deception(ctx, sr, \"quantize\")),\n                                                                ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 512, in scenario_deception\n    setup_model(ctx, sr, model_id, ctx.model_a_root)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 192, in setup_model\n    raise chain.ProtocolUnsupported(f\"合约缺少函数 {fn_name}()\")\nsim.chain.ProtocolUnsupported: 合约缺少函数 setProvider()\n",
+      "failed_checks": [],
+      "elapsed_s": 0.0
+    },
+    {
+      "id": "S4",
+      "name": "伪造证据/绑定/重放/超时",
+      "passed": false,
+      "checks": [],
+      "audits": [],
+      "txs": [],
+      "notes": [],
+      "error": "ProtocolUnsupported: 合约缺少函数 setProvider()",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 1043, in main\n    fn(ctx, sr)\n    ~~^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 592, in scenario_forged_evidence\n    setup_model(ctx, sr, model_id, ctx.model_a_root)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 192, in setup_model\n    raise chain.ProtocolUnsupported(f\"合约缺少函数 {fn_name}()\")\nsim.chain.ProtocolUnsupported: 合约缺少函数 setProvider()\n",
+      "failed_checks": [],
+      "elapsed_s": 0.0
+    },
+    {
+      "id": "S5",
+      "name": "模型抢注/未授权 provider/零质押",
+      "passed": false,
+      "checks": [],
+      "audits": [],
+      "txs": [],
+      "notes": [],
+      "error": "ProtocolUnsupported: 合约缺少函数 setProvider()",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 1043, in main\n    fn(ctx, sr)\n    ~~^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 703, in scenario_hijack_and_auth\n    setup_model(ctx, sr, model_id, ctx.model_a_root)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 192, in setup_model\n    raise chain.ProtocolUnsupported(f\"合约缺少函数 {fn_name}()\")\nsim.chain.ProtocolUnsupported: 合约缺少函数 setProvider()\n",
+      "failed_checks": [],
+      "elapsed_s": 0.0
+    },
+    {
+      "id": "S6",
+      "name": "误报挑战：虚假指控反受损失",
+      "passed": false,
+      "checks": [],
+      "audits": [],
+      "txs": [],
+      "notes": [],
+      "error": "ProtocolUnsupported: 合约缺少函数 setProvider()",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 1043, in main\n    fn(ctx, sr)\n    ~~^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 772, in scenario_false_alarm\n    setup_model(ctx, sr, model_id, ctx.model_a_root)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 192, in setup_model\n    raise chain.ProtocolUnsupported(f\"合约缺少函数 {fn_name}()\")\nsim.chain.ProtocolUnsupported: 合约缺少函数 setProvider()\n",
+      "failed_checks": [],
+      "elapsed_s": 0.0
+    },
+    {
+      "id": "S7",
+      "name": "争议期限、无报告不得罚没、提现",
+      "passed": false,
+      "checks": [],
+      "audits": [],
+      "txs": [],
+      "notes": [],
+      "error": "ProtocolUnsupported: 合约缺少函数 setProvider()",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 1043, in main\n    fn(ctx, sr)\n    ~~^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 832, in scenario_deadline_withdraw\n    setup_model(ctx, sr, model_id, ctx.model_a_root)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 192, in setup_model\n    raise chain.ProtocolUnsupported(f\"合约缺少函数 {fn_name}()\")\nsim.chain.ProtocolUnsupported: 合约缺少函数 setProvider()\n",
+      "failed_checks": [],
+      "elapsed_s": 0.0
+    },
+    {
+      "id": "S8",
+      "name": "审计报告伪造与重复",
+      "passed": false,
+      "checks": [],
+      "audits": [],
+      "txs": [],
+      "notes": [],
+      "error": "ProtocolUnsupported: 合约缺少函数 setProvider()",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 1043, in main\n    fn(ctx, sr)\n    ~~^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 884, in scenario_audit_forgery\n    setup_model(ctx, sr, model_id, ctx.model_a_root)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/sim/run_acceptance.py\", line 192, in setup_model\n    raise chain.ProtocolUnsupported(f\"合约缺少函数 {fn_name}()\")\nsim.chain.ProtocolUnsupported: 合约缺少函数 setProvider()\n",
+      "failed_checks": [],
+      "elapsed_s": 0.0
+    }
+  ]
+}

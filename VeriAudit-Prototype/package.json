@@ -1,0 +1,40 @@
+{
+  "name": "veriaudit-prototype",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VeriAudit · 可信 AI 推理审计平台原型",
+  "scripts": {
+    "compile": "hardhat compile",
+    "node": "hardhat node --hostname 127.0.0.1 --port 8547",
+    "deploy": "hardhat run scripts/deploy.js --network localhost",
+    "test:contracts": "hardhat test",
+    "backend": "tsx backend/src/index.ts",
+    "build:backend": "tsc -p backend/tsconfig.json",
+    "typecheck:backend": "tsc -p backend/tsconfig.json --noEmit",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "build": "npm run typecheck:backend && npm --prefix frontend run build",
+    "start": "node scripts/start.mjs",
+    "stop": "node scripts/stop.mjs",
+    "test:api": "node tests/api-smoke.mjs",
+    "test:e2e": "node tests/e2e-smoke.mjs",
+    "test:all": "npm run test:contracts && npm run test:api && npm run test:e2e"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.0.2",
+    "cors": "^2.8.5",
+    "ethers": "^6.13.4",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.5",
+    "hardhat": "^2.22.0",
+    "playwright-core": "^1.66.1",
+    "solc": "0.8.26",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

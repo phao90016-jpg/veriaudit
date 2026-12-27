@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" fill="#172033">
+  <defs>
+    <style>
+      .t { font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; }
+      .muted { fill: #64748B; }
+      .white { fill: #FFFFFF; }
+      .teal { fill: #00897B; }
+      .navy { fill: #14213D; }
+      .mono { font-family: "JetBrains Mono", Consolas, monospace; }
+      .box { fill: #FFFFFF; stroke: #DCE5F0; stroke-width: 2; }
+      .line { stroke: #94A3B8; stroke-width: 2.5; fill: none; }
+      .arrow { stroke: #94A3B8; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+      .small { font-size: 15px; }
+      .body { font-size: 18px; }
+      .label { font-size: 13px; letter-spacing: 2px; font-weight: 700; }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#94A3B8"/>
+    </marker>
+    <marker id="arrowTeal" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#00897B"/>
+    </marker>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#2456C4"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="#F5F7FA"/>
+  <g opacity="0.35">
+    <path d="M0 80H1600M0 160H1600M0 240H1600M0 320H1600M0 400H1600M0 480H1600M0 560H1600M0 640H1600M0 720H1600M0 800H1600" stroke="#DCE5F0" stroke-width="1"/>
+    <path d="M80 0V900M160 0V900M240 0V900M320 0V900M400 0V900M480 0V900M560 0V900M640 0V900M720 0V900M800 0V900M880 0V900M960 0V900M1040 0V900M1120 0V900M1200 0V900M1280 0V900M1360 0V900M1440 0V900M1520 0V900" stroke="#DCE5F0" stroke-width="1"/>
+  </g>
+  <text x="80" y="82" class="t" font-size="34" font-weight="800" fill="#14213D">VeriAudit · 系统架构</text>
+  <text x="82" y="118" class="t muted" font-size="17">让每一次 AI 推理都有据可查：浏览器工作台 → REST API → 本地链 → 审计规则</text>
+
+  <rect x="80" y="165" width="620" height="170" rx="18" class="box"/>
+  <rect x="80" y="165" width="7" height="170" rx="3.5" fill="#2456C4"/>
+  <text x="112" y="205" class="t label" fill="#2456C4">01 / AUDIT WORKBENCH</text>
+  <text x="112" y="242" class="t" font-size="25" font-weight="700" fill="#14213D">React + Vite 前端</text>
+  <text x="112" y="275" class="t body muted">统一工作台 · 审计线路 · 模型中心 · 证据中心 · 联合核验</text>
+  <text x="112" y="304" class="t small muted">当前任务 / 角色 / 链状态 / 演示模式 / 报告 / 实验分析</text>
+
+  <rect x="900" y="165" width="620" height="170" rx="18" class="box"/>
+  <rect x="900" y="165" width="7" height="170" rx="3.5" fill="#00897B"/>
+  <text x="932" y="205" class="t label" fill="#00897B">02 / TRUSTED AUDIT API</text>
+  <text x="932" y="242" class="t" font-size="25" font-weight="700" fill="#14213D">Node.js + TypeScript 后端</text>
+  <text x="932" y="275" class="t body muted">Express · ethers v6 · EIP-712 签名 · 角色校验 · 错误解释</text>
+  <text x="932" y="304" class="t small muted">SQLite 任务元数据 / 报告原文 / 实验数据接口</text>
+
+  <path d="M700 250H900" class="arrow"/>
+  <text x="752" y="236" class="t small muted">REST /api</text>
+  <text x="746" y="276" class="t small muted">X-Veriaudit-Role</text>
+
+  <rect x="80" y="385" width="350" height="145" rx="16" class="box"/>
+  <rect x="80" y="385" width="7" height="145" rx="3.5" fill="#D59616"/>
+  <text x="110" y="420" class="t label" fill="#94680A">03 / OFF-CHAIN</text>
+  <text x="110" y="452" class="t" font-size="21" font-weight="700" fill="#14213D">任务与报告原文</text>
+  <text x="110" y="484" class="t small muted">SQLite: tasks</text>
+  <text x="110" y="508" class="t small muted">reports/&lt;digest&gt;.json</text>
+
+  <rect x="470" y="385" width="350" height="145" rx="16" class="box"/>
+  <rect x="470" y="385" width="7" height="145" rx="3.5" fill="#00897B"/>
+  <text x="500" y="420" class="t label" fill="#00897B">04 / EVIDENCE</text>
+  <text x="500" y="452" class="t" font-size="21" font-weight="700" fill="#14213D">E1–E5 真实数据</text>
+  <text x="500" y="484" class="t small muted">results/*.csv · *.json</text>
+  <text x="500" y="508" class="t small muted">Recharts · CSV · SVG</text>
+
+  <rect x="860" y="385" width="340" height="145" rx="16" class="box"/>
+  <rect x="860" y="385" width="7" height="145" rx="3.5" fill="#2456C4"/>
+  <text x="890" y="420" class="t label" fill="#2456C4">05 / LOCAL MODEL</text>
+  <text x="890" y="452" class="t" font-size="21" font-weight="700" fill="#14213D">Qwen3-0.6B</text>
+  <text x="890" y="484" class="t small muted">scripts/infer.py · CPU</text>
+  <text x="890" y="508" class="t small muted">可选真实推理</text>
+
+  <rect x="1230" y="385" width="290" height="145" rx="16" class="box"/>
+  <rect x="1230" y="385" width="7" height="145" rx="3.5" fill="#64748B"/>
+  <text x="1260" y="420" class="t label" fill="#64748B">06 / VERIFY</text>
+  <text x="1260" y="452" class="t" font-size="21" font-weight="700" fill="#14213D">模型清单</text>
+  <text x="1260" y="484" class="t small muted">results/model.json</text>
+  <text x="1260" y="508" class="t small muted">7 files · SHA-256</text>
+
+  <path d="M390 514V595H1000V620" class="arrow"/>
+  <text x="680" y="585" class="t small muted">数据供给</text>
+
+  <rect x="450" y="625" width="700" height="160" rx="18" fill="#14213D"/>
+  <text x="486" y="668" class="t white label" fill="#8EDBD2">07 / ON-CHAIN AUDIT PROTOCOL</text>
+  <text x="486" y="707" class="t white" font-size="26" font-weight="700">Hardhat 8547 · chainId 31337</text>
+  <text x="486" y="741" class="t" font-size="16" fill="#C6D8F6" font-family="JetBrains Mono, Consolas, monospace">contracts/VeriAudit.sol</text>
+  <text x="486" y="768" class="t" font-size="15" fill="#C6D8F6">模型登记 · 请求承诺 · 多类型证据 · 独立仲裁 · 拉取支付</text>
+
+  <path d="M1210 565V625" class="arrow"/>
+  <text x="1220" y="598" class="t small muted">JSON-RPC</text>
+  <path d="M620 330V385" class="arrow"/>
+  <text x="632" y="364" class="t small muted">读写</text>
+
+  <rect x="80" y="830" width="1440" height="40" rx="10" fill="#E8F5EE"/>
+  <text x="104" y="856" class="t small" fill="#176C49">可信边界：验证者与仲裁者仍是可信假设；当前没有真实 zkML / TEE 验证；签名只证明来源与绑定，不独立证明模型真实执行。</text>
+
+  <text x="1390" y="860" class="t small muted">VeriAudit Prototype · v1.0.0</text>
+</svg>

@@ -1,0 +1,24 @@
+{
+  "utc": "2026-12-27T17:47:16.918Z",
+  "command": "npm run bench",
+  "node": "v24.14.1",
+  "chainId": "31337",
+  "contract": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "roles": {
+    "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "provider": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "verifier": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+    "challenger": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+    "judge": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65"
+  },
+  "root": "0x052d8c0b8c31f61d79bcbbcca49c85414118746986773d57fb6a56f58e5a0c09",
+  "git": "unversioned",
+  "dirty": false,
+  "sources": {
+    "contracts/VeriAudit.sol": "0x4daeaee7dba399e4db13580f3c1087a81459c6f494abe56c0cb3e3de3341241a",
+    "contracts/IVeriAudit.sol": "0x4fb7ea16b05ab1d276c8e5d7478b9c7292b2145686ba0a0c762452b71b4585cb",
+    "scripts/audit.js": "0xf87b57fd074c3c523dba739e1896b8b438ea968532dd7db7ffb9848d8d5e35f1",
+    "experiments/bench.js": "0x44a4da55cd6755457565146fe01f9af8608fa6f22008d4eaf0a79adcb48ada01",
+    "package-lock.json": "0x9f791617df8c6272fb7ce57464e1975a5603d3019f9eb209d119ba8c14808556"
+  }
+}

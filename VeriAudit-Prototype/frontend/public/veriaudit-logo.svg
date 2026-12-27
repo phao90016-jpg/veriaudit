@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" fill="none">
+  <g transform="translate(10 16)">
+    <path d="M32 4 55.5 12.5v17.2c0 13.9-9.7 23.8-23.5 28.3C18.2 53.5 8.5 43.6 8.5 29.7V12.5L32 4Z" stroke="#14213D" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M20.5 20 32 38l11.5-18" stroke="#14213D" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m26.2 29.9 4.1 5.3 8.2-11.3" stroke="#00897B" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="20.5" cy="20" r="2.5" fill="#00897B"/>
+    <circle cx="43.5" cy="20" r="2.5" fill="#00897B"/>
+    <circle cx="32" cy="38" r="2.5" fill="#14213D"/>
+  </g>
+  <text x="92" y="47" fill="#14213D" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="800" letter-spacing="2.2">VERIAUDIT</text>
+  <text x="94" y="71" fill="#64748B" font-family="Inter, Arial, sans-serif" font-size="13" letter-spacing="1.4">TRUSTED AI INFERENCE AUDIT</text>
+  <text x="94" y="87" fill="#94A3B8" font-family="Microsoft YaHei, sans-serif" font-size="10.5" letter-spacing="1.2">让每一次 AI 推理都有据可查</text>
+</svg>

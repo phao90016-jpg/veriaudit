@@ -1,0 +1,34 @@
+[
+  {
+    "scenario": "normal",
+    "id": "0xc75a36e6ff8c24bab57c92d42ea7dcdecc261cbbf377444a0b6e3ec4e9129efe",
+    "status": 2
+  },
+  {
+    "scenario": "false_alarm",
+    "id": "0x203af9772705a7400b61d7efc2f96837626b4ecc1ea5b032b38252bb58bce928",
+    "status": 4,
+    "report": {
+      "observed": "0xdf2e094cda4de966de648b49bb33e4cc78940d8747c74548217090b9a507ce9f"
+    },
+    "claim": "0xc51cc4d5563ae2acde2fcca6e4786339b3354f9969f15f2d821352eac305f33d",
+    "payout": "10000000000000000",
+    "recipient": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+  },
+  {
+    "scenario": "timeout",
+    "id": "0xe31d6f048950b52c4177dc4ffddd5d6f57e6de91b9ce8502714713a378394e52",
+    "status": 5
+  },
+  {
+    "scenario": "fault",
+    "id": "0x9b561684e43ac00d411993c6da38a35c74599ad72fed8a5cf2b2cd830ec011df",
+    "status": 4,
+    "report": {
+      "observed": "0x7a025990d9fd2ee9923986dc0dd575f65fc4ef2a87b5a171f09ab27473ce0c20"
+    },
+    "claim": "0x73874361539335542458f33d4e14fc1e8fdfbf2691b41cd7f74cdf40772544d3",
+    "payout": "15000000000000000",
+    "recipient": "0x90F79bf6EB2c4f870365E785982E1f101E93b906"
+  }
+]

@@ -1,0 +1,46 @@
+{
+  "command": [
+    "experiments/e3_detection.py",
+    "--demo"
+  ],
+  "utc": "2026-12-27T17:31:27.960289+00:00",
+  "python": "3.10.11 (tags/v3.10.11:7d4cc5a, Apr  5 2023, 00:38:17) [MSC v.1929 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "prompts": [
+    "解释哈希函数",
+    "介绍共识机制",
+    "如何验证签名",
+    "什么是智能合约",
+    "简述数据隐私",
+    "描述区块结构",
+    "介绍机器学习",
+    "什么是推理",
+    "解释采样",
+    "简述模型量化"
+  ],
+  "git": "0e35cdc9013cc636c047d321d4ab506ba96e2d3f",
+  "dirty": true,
+  "packages": {
+    "numpy": "2.2.6"
+  },
+  "options": {
+    "demo": true,
+    "model": null,
+    "swap_model": null,
+    "perms": 1999,
+    "seeds": 3,
+    "n": 10,
+    "tokens": 16
+  },
+  "model": null,
+  "swap": null,
+  "conditions": [
+    "reference",
+    "control",
+    "template",
+    "sample",
+    "quantize",
+    "swap"
+  ],
+  "complete": true
+}

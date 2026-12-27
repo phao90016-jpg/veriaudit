@@ -1,0 +1,86 @@
+{
+  "schema": "veriaudit.baseline_redteam.v1",
+  "run_id": "1798395631924",
+  "created_at": 1798395632,
+  "contract_address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "exploits": [
+    {
+      "id": "model_hijack",
+      "title": "任意地址重注册即可覆盖已登记模型的 root/publisher/version 并吞并原质押",
+      "vulnerable": true,
+      "details": {
+        "victim": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "attacker": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+        "publisher_after": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+        "root_after": "0xf78d289498b9c41a1ee13dbefed9c61a0da55f68e8546eabcb0bec8bfd960286",
+        "version_after": 2,
+        "stake_after": 20000000000000000
+      }
+    },
+    {
+      "id": "fake_evidence_verified",
+      "title": "非白名单地址自封 verifier，提交任意 digest + 行为类型 + ZK 环境声明，仍被置为 Verified",
+      "vulnerable": true,
+      "details": {
+        "verifier": "0x976EA74026E726554dB657fA54763abd0C3a0aa9",
+        "verifier_whitelisted": false,
+        "request_status": 2,
+        "status_name": "Verified",
+        "evidence_digest_onchain": "0x51bae1896e27cd7474cf4a6358960ab58819326cc917e2aafbe0dcf8bdfa34d0",
+        "evidence_kind": 3,
+        "scope_env": 4,
+        "scope_max_skew": 999999999
+      }
+    },
+    {
+      "id": "revoked_model_hijack",
+      "title": "已撤销模型可被攻击者重新登记并激活",
+      "vulnerable": true,
+      "details": {
+        "active_after": true,
+        "publisher_after": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"
+      }
+    },
+    {
+      "id": "unauthorized_provider_request",
+      "title": "未获模型发布者授权的地址也能提交请求（provider = msg.sender）",
+      "vulnerable": true,
+      "details": {
+        "provider_recorded": "0x14dC79964da2C08b23698B3D3cc7Ca32193d9955"
+      }
+    },
+    {
+      "id": "immediate_slash_without_report",
+      "title": "无任何欺诈审计报告，owner 在争议开启后立即 resolve(true) 即可罚没发布者质押",
+      "vulnerable": true,
+      "details": {
+        "resolve_succeeded": true,
+        "resolved": true,
+        "provider_fault": true,
+        "stake_before": 10000000000000000,
+        "stake_after": 5000000000000000,
+        "has_audit_report_registry": false
+      }
+    },
+    {
+      "id": "no_withdraw",
+      "title": "发布者质押没有提现路径",
+      "vulnerable": true,
+      "details": {
+        "has_withdrawStake": false
+      }
+    },
+    {
+      "id": "batch_root_no_consumer",
+      "title": "submitBatch 只记录任意 root/count，无包含证明/查询函数，也不绑定任何请求",
+      "vulnerable": true,
+      "details": {
+        "total_batches": 1
+      }
+    }
+  ],
+  "summary": {
+    "total": 7,
+    "vulnerable": 7
+  }
+}
