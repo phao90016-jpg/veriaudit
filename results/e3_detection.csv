@@ -1,3 +1,4 @@
-﻿distortion,mmd2,p_value,detected
-template,0.0621,0.005,1
-quantize,0.0098,0.1741,0
+﻿distortion,mmd2,p_value,detected,negative_control_p,n_samples_per_condition,n_perm,alpha,reference,candidate_backend
+swap,0.2477,0.001,1,0.0699,25,1000,0.01,../models/Qwen3-0.6B,hf:../models/Qwen2.5-0.5B-Instruct:swap
+template,0.4342,0.001,1,0.0699,25,1000,0.01,../models/Qwen3-0.6B,hf:../models/Qwen3-0.6B:template
+quantize,0.1133,0.003,1,0.0699,25,1000,0.01,../models/Qwen3-0.6B,hf:../models/Qwen3-0.6B:quantize

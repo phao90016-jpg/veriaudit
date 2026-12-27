@@ -2,31 +2,39 @@
   "normal": [
     {
       "step": "submitRequest",
-      "t_ms": 34.15,
+      "t_ms": 12.94,
       "extra": {
-        "tx": "cdad4e2985f6f8e66fd5e1793b7a675c9a848deda1a9d612529d932ee30b2c3c",
-        "gas": 143713
+        "tx": "3d95f471059a307c53bb48844ab0fe57b5c3dcc5efda8c5ea12f3a9337537b84",
+        "gas": 145927
       }
     },
     {
       "step": "submitEvidence",
-      "t_ms": 70.15,
+      "t_ms": 24.4,
       "extra": {
-        "tx": "39ce6595f724151592d2ddd26ced26fcc031ada7c003781d053b725600a2e4d7",
-        "gas": 140481
+        "tx": "a337f9f9f08ba389139ef7a976cde80ca1f3711697b6e057b014a4874dfcab0c",
+        "gas": 168084
       }
     },
     {
       "step": "verifyRequest",
-      "t_ms": 103.31,
+      "t_ms": 29.64,
       "extra": {
-        "tx": "7721cef6a74580ac9758fcceaea8bc64e9d1c47846073b1a6c5f2214a4996fe6",
-        "gas": 66237
+        "tx": "2678cfcb834d4cb4a1b0e900ea952e82409e7d90a99d76553e899251387b2169",
+        "gas": 73141
+      }
+    },
+    {
+      "step": "submitAuditReport(false)",
+      "t_ms": 39.01,
+      "extra": {
+        "tx": "f2e96e0e843662ab8ca917bdb5dac2521a46176f96f00cf192fb8a6774387be3",
+        "gas": 156195
       }
     },
     {
       "step": "final_status",
-      "t_ms": 115.95,
+      "t_ms": 40.97,
       "extra": {
         "status": 2
       }
@@ -35,31 +43,39 @@
   "cheat": [
     {
       "step": "submitRequest",
-      "t_ms": 35.2,
-      "extra": {}
+      "t_ms": 9.92,
+      "extra": {
+        "tx": "fb4750c70eae6e5c381a8566f786c02722740aaa931bdb9d9b6d3d488628316a",
+        "gas": 145927
+      }
     },
     {
-      "step": "submitEvidence",
-      "t_ms": 71.52,
-      "extra": {}
+      "step": "submitAuditReport(true)",
+      "t_ms": 19.15,
+      "extra": {
+        "tx": "f61c84c77cfbc0cff7ceac79efe530529122f8953692ed9ea52aebb7da901f5c",
+        "gas": 156041
+      }
     },
     {
       "step": "openDispute",
-      "t_ms": 108.67,
+      "t_ms": 23.88,
       "extra": {
-        "tx": "c21b9ab2f131a4d4523bb19caed93bc3900b8b92a9f5e4b0f96ac540991a7e8d"
+        "tx": "248a8a8cdf015f139191c82ceb05cc939d3527e13562bbdcf52e0b332739b0c2",
+        "gas": 178555
       }
     },
     {
       "step": "resolveDispute(providerFault=true)",
-      "t_ms": 150.49,
+      "t_ms": 29.66,
       "extra": {
-        "tx": "e847841fb6f33fc780b1b15faa00bf6445a21bd9c7b6a221f554f49207bf9ee7"
+        "tx": "a30a1f157c50d91735f7ae3082ffbc20348439019781f471e296539f466f70d2",
+        "gas": 58523
       }
     },
     {
       "step": "final_status",
-      "t_ms": 163.75,
+      "t_ms": 31.48,
       "extra": {
         "status": 4
       }
@@ -68,36 +84,43 @@
   "false_alarm": [
     {
       "step": "submitRequest",
-      "t_ms": 38.36,
+      "t_ms": 10.43,
       "extra": {}
     },
     {
       "step": "submitEvidence",
-      "t_ms": 75.04,
+      "t_ms": 20.83,
       "extra": {}
     },
     {
       "step": "verifyRequest",
-      "t_ms": 110.34,
+      "t_ms": 26.07,
+      "extra": {}
+    },
+    {
+      "step": "submitAuditReport(false)",
+      "t_ms": 36.04,
       "extra": {}
     },
     {
       "step": "openDispute",
-      "t_ms": 144.88,
+      "t_ms": 41.15,
       "extra": {
-        "tx": "0ce7aeb15655e0cf2ecdc705d489841691fc437cfc6fd3ec76087fee457e3fa8"
+        "tx": "d7714dcf3522ac7c6c600f287a7cf9c4d7bbb4219a7db8f2d0340075f4646919",
+        "gas": 178721
       }
     },
     {
       "step": "resolveDispute(providerFault=false)",
-      "t_ms": 179.45,
+      "t_ms": 47.12,
       "extra": {
-        "tx": "4e37ec0390aec4ba44ee1b0021a60d7e5fe81baf38bef6f802499eada5f434b7"
+        "tx": "8d19a79726377a14207efaf07dee35bd3343fd0668f0a1969f214dd40b86a5cb",
+        "gas": 55143
       }
     },
     {
       "step": "final_status",
-      "t_ms": 192.59,
+      "t_ms": 48.96,
       "extra": {
         "status": 4
       }

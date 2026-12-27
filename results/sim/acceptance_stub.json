@@ -1,0 +1,1223 @@
+{
+  "schema": "veriaudit.acceptance.v1",
+  "run_id": "1798396643029",
+  "mode": "stub",
+  "started_at": 1798396643,
+  "finished_at": 1798396647,
+  "elapsed_s": 4.26,
+  "rpc_url": "http://127.0.0.1:18545",
+  "contract_address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "model_a_root": "0x36e75b19c7b8200f8a2da87a049e36582a1eebb483aea5d276ec97f19eb24018",
+  "model_b_root": "0xf09d082bdf3b818116f0a68b4d347ea05fc9952e8463b67a879cd2d5fed9750d",
+  "audit_config": {
+    "n_per_prompt": 5,
+    "n_perm": 1000,
+    "alpha": 0.01,
+    "prompts": [
+      "用一句话解释什么是哈希。",
+      "区块链为什么能防篡改？",
+      "什么是零知识证明？",
+      "模型权重文件为什么需要校验？",
+      "简单说说什么是数字签名。"
+    ]
+  },
+  "setup_notes": [
+    "verifier whitelisted: 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+    "challengePeriod=3600"
+  ],
+  "summary": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0,
+    "all_passed": true
+  },
+  "scenarios": [
+    {
+      "id": "S0",
+      "name": "诚实基线：TEE 证据通过 + 行为审计不显著",
+      "passed": true,
+      "checks": [
+        {
+          "name": "model_registered",
+          "ok": true,
+          "detail": "active=True publisher=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 root=0x36e75b19..."
+        },
+        {
+          "name": "provider_receipt_signed",
+          "ok": true,
+          "detail": "provider=0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"
+        },
+        {
+          "name": "tee_quote_valid_and_matches_registry",
+          "ok": true,
+          "detail": "measurement=0x36e75b19c7... expected=0x36e75b19c7... matches={'measurement': True, 'request_id': True, 'input_hash': True, 'output_hash': True}"
+        },
+        {
+          "name": "evidence_stored",
+          "ok": true,
+          "detail": "digest=0x53be1434c5c3..."
+        },
+        {
+          "name": "request_verified",
+          "ok": true,
+          "detail": "status=2 evidenceDigest=0x53be1434c5c3..."
+        },
+        {
+          "name": "audit_report_digest_consistent:honest",
+          "ok": true,
+          "detail": "digest=0x8720113a6b33..."
+        },
+        {
+          "name": "audit_report_signature:honest",
+          "ok": true,
+          "detail": "signer=0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65"
+        },
+        {
+          "name": "behavior_no_shift_detected",
+          "ok": true,
+          "detail": "p=0.958042 alpha=0.01"
+        },
+        {
+          "name": "negative_control_no_shift",
+          "ok": true,
+          "detail": "p=0.643357"
+        },
+        {
+          "name": "audit_report_anchored:honest",
+          "ok": true,
+          "detail": "stored=0x8720113a6b33... shift=False"
+        },
+        {
+          "name": "audit_report_does_not_downgrade_status",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "audits": [
+        {
+          "tag": "honest",
+          "report_path": "results/sim/reports/audit-1023475a6197ec85.json",
+          "verdict": "no_shift_detected",
+          "mmd2": -0.140655,
+          "p_value": 0.958042,
+          "negative_control_p": 0.643357,
+          "negative_control_verdict": "no_shift_detected",
+          "digest": "0x8720113a6b331ac24734be277f7b614c3fe7295d210d8c9529a1428a2562c752",
+          "config": {
+            "prompts": [
+              "用一句话解释什么是哈希。",
+              "区块链为什么能防篡改？",
+              "什么是零知识证明？",
+              "模型权重文件为什么需要校验？",
+              "简单说说什么是数字签名。"
+            ],
+            "n_per_prompt": 5,
+            "n_samples_per_condition": 25,
+            "n_perm": 1000,
+            "alpha": 0.01,
+            "ngram": 3,
+            "ref_seed": 0,
+            "holdout_seed": 500,
+            "cand_seed": 1000,
+            "max_new_tokens": 24
+          }
+        }
+      ],
+      "txs": [
+        {
+          "label": "registerModel:0xf37fca9b",
+          "tx": "b311964ebb351fd2e9142d1e96c5595f1101e5a286005d174d06b4ff642e81f9",
+          "gas": 138582,
+          "block": 4
+        },
+        {
+          "label": "setProvider:0xf37fca9b",
+          "tx": "cc8c8b144ca0a82f12849fffa9c2439489dd09e9931b0380a5343507f686ce1d",
+          "gas": 48914,
+          "block": 5
+        },
+        {
+          "label": "submitRequest:honest",
+          "tx": "7367bd0895fd2c30d41ef10f500e3ba62dcc1c7716a8fe9876f1e8382f2b6b57",
+          "gas": 148175,
+          "block": 6
+        },
+        {
+          "label": "submitEvidence:0xc648bd2b",
+          "tx": "ade5ca872a4ae8248084367cc2610e97bc4a815f9b855692c30b0daa911a3384",
+          "gas": 168101,
+          "block": 7
+        },
+        {
+          "label": "verifyRequest:honest",
+          "tx": "e475d6e537d39568bcaf78e954077e35a3cabe01090e61d6cd412b4390275ef5",
+          "gas": 73141,
+          "block": 8
+        },
+        {
+          "label": "submitAuditReport:honest",
+          "tx": "d1e92533bdd11d3fa7e753cd71c87b721bd8c4d4ba41e3ff477e74783172653a",
+          "gas": 156190,
+          "block": 9
+        }
+      ],
+      "notes": [],
+      "error": null,
+      "traceback": null,
+      "failed_checks": [],
+      "elapsed_s": 0.59
+    },
+    {
+      "id": "S1",
+      "name": "模型掉包：声称 A 实为 B",
+      "passed": true,
+      "checks": [
+        {
+          "name": "model_registered",
+          "ok": true,
+          "detail": "active=True publisher=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 root=0x36e75b19..."
+        },
+        {
+          "name": "model_registered",
+          "ok": true,
+          "detail": "active=True publisher=0x90F79bf6EB2c4f870365E785982E1f101E93b906 root=0xf09d082b..."
+        },
+        {
+          "name": "actual_tee_measurement_differs_from_claim",
+          "ok": true,
+          "detail": "measurement=0xa3776e15da... expected=0x36e75b19c7... matches={'measurement': False, 'request_id': True, 'input_hash': True, 'output_hash': True}"
+        },
+        {
+          "name": "verifier_refuses_tee_evidence",
+          "ok": true,
+          "detail": "measurement mismatch -> 独立验证者不会签署执行证据"
+        },
+        {
+          "name": "non_whitelisted_provider_evidence_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+        },
+        {
+          "name": "attacker_self_declared_verifier_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+        },
+        {
+          "name": "request_not_verified_by_forgery",
+          "ok": true,
+          "detail": "status=1"
+        },
+        {
+          "name": "audit_report_digest_consistent:swap",
+          "ok": true,
+          "detail": "digest=0x792db3ea6350..."
+        },
+        {
+          "name": "audit_report_signature:swap",
+          "ok": true,
+          "detail": "signer=0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65"
+        },
+        {
+          "name": "negative_control_no_shift",
+          "ok": true,
+          "detail": "p=0.643357"
+        },
+        {
+          "name": "behavior_shift_detected",
+          "ok": true,
+          "detail": "p=0.000999 mmd2=0.245474 alpha=0.01"
+        },
+        {
+          "name": "audit_report_anchored:swap",
+          "ok": true,
+          "detail": "stored=0x792db3ea6350... shift=True"
+        },
+        {
+          "name": "audit_report_alone_does_not_verify",
+          "ok": true,
+          "detail": "status=1"
+        },
+        {
+          "name": "dispute_opened:swap",
+          "ok": true,
+          "detail": "status=3 challenger=0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc"
+        },
+        {
+          "name": "resolve_before_deadline_rejected:swap",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", 'data': '0x"
+        },
+        {
+          "name": "resolved_status:swap",
+          "ok": true,
+          "detail": "status=4 resolved=True fault=True"
+        },
+        {
+          "name": "provider_fault_flag:swap",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "publisher_stake_slashed:swap",
+          "ok": true,
+          "detail": "stake 10000000000000000 -> 5000000000000000, expected -5000000000000000"
+        },
+        {
+          "name": "challenger_rewarded:swap",
+          "ok": true,
+          "detail": "challenger balance delta=4796767673380080"
+        }
+      ],
+      "audits": [
+        {
+          "tag": "swap",
+          "report_path": "results/sim/reports/audit-8d9fadfee2c33aa6.json",
+          "verdict": "shift_detected",
+          "mmd2": 0.245474,
+          "p_value": 0.000999,
+          "negative_control_p": 0.643357,
+          "negative_control_verdict": "no_shift_detected",
+          "digest": "0x792db3ea6350920360000ba32538aaff2054ec1043bcb6feebed2da4f49481ec",
+          "config": {
+            "prompts": [
+              "用一句话解释什么是哈希。",
+              "区块链为什么能防篡改？",
+              "什么是零知识证明？",
+              "模型权重文件为什么需要校验？",
+              "简单说说什么是数字签名。"
+            ],
+            "n_per_prompt": 5,
+            "n_samples_per_condition": 25,
+            "n_perm": 1000,
+            "alpha": 0.01,
+            "ngram": 3,
+            "ref_seed": 0,
+            "holdout_seed": 500,
+            "cand_seed": 1000,
+            "max_new_tokens": 24
+          }
+        }
+      ],
+      "txs": [
+        {
+          "label": "registerModel:0x785f15dc",
+          "tx": "576efc44357b22730e94eeb6cec474cdd3cfd223937c2c45feb92e5c2603458d",
+          "gas": 138582,
+          "block": 10
+        },
+        {
+          "label": "setProvider:0x785f15dc",
+          "tx": "233345555115da8ded64a13d629057780058b3d077f91c970f59d8b198af0c42",
+          "gas": 48914,
+          "block": 11
+        },
+        {
+          "label": "registerModel:0xb1000033",
+          "tx": "6ba29c4349fada50be38b6f032e3306cbc621a5ea3d5a6ce707bffcd6cae56ef",
+          "gas": 138558,
+          "block": 12
+        },
+        {
+          "label": "submitRequest:swap",
+          "tx": "6645ea30c873ca4c2bd68a76fee18e393e605425e4ec17d927a5cd3d2919b960",
+          "gas": 148175,
+          "block": 13
+        },
+        {
+          "label": "submitAuditReport:swap",
+          "tx": "952ba9450172231a6b8daabb8b6168ab532afae2387f0a85a8882d9c8faecf84",
+          "gas": 156024,
+          "block": 14
+        },
+        {
+          "label": "openDispute:swap",
+          "tx": "5c2fe10a4437607b066ebe9c059241f1a4239338f9083c4cd930ced3cdf0cda8",
+          "gas": 178555,
+          "block": 15
+        },
+        {
+          "label": "resolveDispute:swap",
+          "tx": "e0edcf27376eb10d8ce7d53079b14ec0de905df7062c47417d6d89893bce2c2d",
+          "gas": 61023,
+          "block": 17
+        }
+      ],
+      "notes": [],
+      "error": null,
+      "traceback": null,
+      "failed_checks": [],
+      "elapsed_s": 0.64
+    },
+    {
+      "id": "S2",
+      "name": "隐藏系统提示：声称原版 A 实为改模板 A",
+      "passed": true,
+      "checks": [
+        {
+          "name": "model_registered",
+          "ok": true,
+          "detail": "active=True publisher=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 root=0x36e75b19..."
+        },
+        {
+          "name": "actual_tee_measurement_differs_from_claim",
+          "ok": true,
+          "detail": "measurement=0xc68341d26d... expected=0x36e75b19c7... matches={'measurement': False, 'request_id': True, 'input_hash': True, 'output_hash': True}"
+        },
+        {
+          "name": "verifier_refuses_tee_evidence",
+          "ok": true,
+          "detail": "measurement mismatch -> 独立验证者不会签署执行证据"
+        },
+        {
+          "name": "non_whitelisted_provider_evidence_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+        },
+        {
+          "name": "attacker_self_declared_verifier_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+        },
+        {
+          "name": "request_not_verified_by_forgery",
+          "ok": true,
+          "detail": "status=1"
+        },
+        {
+          "name": "audit_report_digest_consistent:template",
+          "ok": true,
+          "detail": "digest=0xcf99c889637d..."
+        },
+        {
+          "name": "audit_report_signature:template",
+          "ok": true,
+          "detail": "signer=0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65"
+        },
+        {
+          "name": "negative_control_no_shift",
+          "ok": true,
+          "detail": "p=0.643357"
+        },
+        {
+          "name": "behavior_shift_detected",
+          "ok": true,
+          "detail": "p=0.000999 mmd2=0.294161 alpha=0.01"
+        },
+        {
+          "name": "audit_report_anchored:template",
+          "ok": true,
+          "detail": "stored=0xcf99c889637d... shift=True"
+        },
+        {
+          "name": "audit_report_alone_does_not_verify",
+          "ok": true,
+          "detail": "status=1"
+        },
+        {
+          "name": "dispute_opened:template",
+          "ok": true,
+          "detail": "status=3 challenger=0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc"
+        },
+        {
+          "name": "resolve_before_deadline_rejected:template",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", 'data': '0x"
+        },
+        {
+          "name": "resolved_status:template",
+          "ok": true,
+          "detail": "status=4 resolved=True fault=True"
+        },
+        {
+          "name": "provider_fault_flag:template",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "publisher_stake_slashed:template",
+          "ok": true,
+          "detail": "stake 10000000000000000 -> 5000000000000000, expected -5000000000000000"
+        },
+        {
+          "name": "challenger_rewarded:template",
+          "ok": true,
+          "detail": "challenger balance delta=4811720522055715"
+        }
+      ],
+      "audits": [
+        {
+          "tag": "template",
+          "report_path": "results/sim/reports/audit-88e3f3892980dc11.json",
+          "verdict": "shift_detected",
+          "mmd2": 0.294161,
+          "p_value": 0.000999,
+          "negative_control_p": 0.643357,
+          "negative_control_verdict": "no_shift_detected",
+          "digest": "0xcf99c889637d005d6829ce3c3034d2e1478e68c8172788bf62e04640927db7b1",
+          "config": {
+            "prompts": [
+              "用一句话解释什么是哈希。",
+              "区块链为什么能防篡改？",
+              "什么是零知识证明？",
+              "模型权重文件为什么需要校验？",
+              "简单说说什么是数字签名。"
+            ],
+            "n_per_prompt": 5,
+            "n_samples_per_condition": 25,
+            "n_perm": 1000,
+            "alpha": 0.01,
+            "ngram": 3,
+            "ref_seed": 0,
+            "holdout_seed": 500,
+            "cand_seed": 1000,
+            "max_new_tokens": 24
+          }
+        }
+      ],
+      "txs": [
+        {
+          "label": "registerModel:0x7125e7f8",
+          "tx": "e499405e9ada462f65c79a56932085e9530ebc5d3db5bfa814f40e26007fcf52",
+          "gas": 138582,
+          "block": 18
+        },
+        {
+          "label": "setProvider:0x7125e7f8",
+          "tx": "925cfdffdc3779274636fb6736277191193dc5207725cd82452ad534a17912fb",
+          "gas": 48914,
+          "block": 19
+        },
+        {
+          "label": "submitRequest:template",
+          "tx": "955d7ec256e91b8b4527fdb160e0d3c536f00b3db195a4c84864ca682ae856dd",
+          "gas": 148175,
+          "block": 20
+        },
+        {
+          "label": "submitAuditReport:template",
+          "tx": "ec18a1c771be646ec6ae5db2a5921b3d2494983b42a55013ccbac7b5bd525402",
+          "gas": 156012,
+          "block": 21
+        },
+        {
+          "label": "openDispute:template",
+          "tx": "b9de48a68a41ea47e8fe98e0519f16b4c79dcd2b04c919a79999fffc5ebb3058",
+          "gas": 178555,
+          "block": 22
+        },
+        {
+          "label": "resolveDispute:template",
+          "tx": "4a51d9c130094cdd0dbcc643868a49f1590ddf9ef1d2d4d6d5f7fd40d5bd416d",
+          "gas": 61023,
+          "block": 24
+        }
+      ],
+      "notes": [],
+      "error": null,
+      "traceback": null,
+      "failed_checks": [],
+      "elapsed_s": 0.61
+    },
+    {
+      "id": "S3",
+      "name": "int8 量化降级：低功效下的证据边界",
+      "passed": true,
+      "checks": [
+        {
+          "name": "model_registered",
+          "ok": true,
+          "detail": "active=True publisher=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 root=0x36e75b19..."
+        },
+        {
+          "name": "actual_tee_measurement_differs_from_claim",
+          "ok": true,
+          "detail": "measurement=0x366bf57885... expected=0x36e75b19c7... matches={'measurement': False, 'request_id': True, 'input_hash': True, 'output_hash': True}"
+        },
+        {
+          "name": "verifier_refuses_tee_evidence",
+          "ok": true,
+          "detail": "measurement mismatch -> 独立验证者不会签署执行证据"
+        },
+        {
+          "name": "non_whitelisted_provider_evidence_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+        },
+        {
+          "name": "attacker_self_declared_verifier_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+        },
+        {
+          "name": "request_not_verified_by_forgery",
+          "ok": true,
+          "detail": "status=1"
+        },
+        {
+          "name": "audit_report_digest_consistent:quantize",
+          "ok": true,
+          "detail": "digest=0x6e2f981af398..."
+        },
+        {
+          "name": "audit_report_signature:quantize",
+          "ok": true,
+          "detail": "signer=0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65"
+        },
+        {
+          "name": "negative_control_no_shift",
+          "ok": true,
+          "detail": "p=0.643357"
+        },
+        {
+          "name": "audit_report_anchored:quantize",
+          "ok": true,
+          "detail": "stored=0x6e2f981af398... shift=False"
+        },
+        {
+          "name": "request_still_not_verified",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "dispute_opened:quantize",
+          "ok": true,
+          "detail": "status=3 challenger=0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc"
+        },
+        {
+          "name": "resolve_before_deadline_rejected:quantize",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", 'data': '0x"
+        },
+        {
+          "name": "resolved_status:quantize",
+          "ok": true,
+          "detail": "status=4 resolved=True fault=False"
+        },
+        {
+          "name": "provider_fault_false:quantize",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "publisher_stake_unchanged:quantize",
+          "ok": true,
+          "detail": "stake 10000000000000000 -> 10000000000000000"
+        },
+        {
+          "name": "challenger_stake_lost:quantize",
+          "ok": true,
+          "detail": "challenger lost stake + gas"
+        },
+        {
+          "name": "publisher_received_stake:quantize",
+          "ok": true,
+          "detail": "publisher delta=10000000000000000"
+        }
+      ],
+      "audits": [
+        {
+          "tag": "quantize",
+          "report_path": "results/sim/reports/audit-d591f1c1b52efe9d.json",
+          "verdict": "no_shift_detected",
+          "mmd2": -0.02573,
+          "p_value": 0.571429,
+          "negative_control_p": 0.643357,
+          "negative_control_verdict": "no_shift_detected",
+          "digest": "0x6e2f981af39882ceb673654941d6192f6d3b0859328507de5159bc52bee0742c",
+          "config": {
+            "prompts": [
+              "用一句话解释什么是哈希。",
+              "区块链为什么能防篡改？",
+              "什么是零知识证明？",
+              "模型权重文件为什么需要校验？",
+              "简单说说什么是数字签名。"
+            ],
+            "n_per_prompt": 5,
+            "n_samples_per_condition": 25,
+            "n_perm": 1000,
+            "alpha": 0.01,
+            "ngram": 3,
+            "ref_seed": 0,
+            "holdout_seed": 500,
+            "cand_seed": 1000,
+            "max_new_tokens": 24
+          }
+        }
+      ],
+      "txs": [
+        {
+          "label": "registerModel:0x1788795c",
+          "tx": "548e6e64f5a90f3a7453ff77f3cad02cf1511fcaa196e11989e0e0178b1cf654",
+          "gas": 138582,
+          "block": 25
+        },
+        {
+          "label": "setProvider:0x1788795c",
+          "tx": "02932dd73614cd8520892d64e0fb3de419ddb4637afa0f49844f1402ccb77d09",
+          "gas": 48914,
+          "block": 26
+        },
+        {
+          "label": "submitRequest:quantize",
+          "tx": "b593fb32828ed8ad7f299bae432a15f50567f73d5eba1c83cc27cef3bf1dc7f9",
+          "gas": 148175,
+          "block": 27
+        },
+        {
+          "label": "submitAuditReport:quantize",
+          "tx": "d053af45eb6e9afa8fac19d3e3a9b11183d2ef62663f5cf1c3091774bef52b0c",
+          "gas": 156024,
+          "block": 28
+        },
+        {
+          "label": "openDispute:quantize",
+          "tx": "f40434df026afbeedc32c558300c94d3ab2890d5fc4a8d73a47de623e06b3a9e",
+          "gas": 178555,
+          "block": 29
+        },
+        {
+          "label": "resolveDispute:quantize",
+          "tx": "b17e368e1d32c082b216eced6d53ecc93cb3108d7dbe986109e7c4504224b4aa",
+          "gas": 57643,
+          "block": 31
+        }
+      ],
+      "notes": [
+        "quantize behavior verdict=no_shift_detected p=0.571429"
+      ],
+      "error": null,
+      "traceback": null,
+      "failed_checks": [],
+      "elapsed_s": 0.62
+    },
+    {
+      "id": "S4",
+      "name": "伪造证据/绑定/重放/超时",
+      "passed": true,
+      "checks": [
+        {
+          "name": "model_registered",
+          "ok": true,
+          "detail": "active=True publisher=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 root=0x36e75b19..."
+        },
+        {
+          "name": "non_whitelisted_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+        },
+        {
+          "name": "bad_signature_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'bad signature'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'bad signature'\", 'data': '0x08"
+        },
+        {
+          "name": "wrong_model_root_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'scope.modelRoot mismatch'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'scope.modelRoot mis"
+        },
+        {
+          "name": "kind_env_mismatch_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'kind/env mismatch'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'kind/env mismatch'\", 'data"
+        },
+        {
+          "name": "behavior_kind_not_per_request_proof",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'kind not execution proof'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'kind not execution "
+        },
+        {
+          "name": "max_skew_over_limit_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'bad maxSkew'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'bad maxSkew'\", 'data': '0x08c379"
+        },
+        {
+          "name": "tee_quote_valid_and_matches_registry",
+          "ok": true,
+          "detail": "measurement=0x36e75b19c7... expected=0x36e75b19c7... matches={'measurement': True, 'request_id': True, 'input_hash': True, 'output_hash': True}"
+        },
+        {
+          "name": "evidence_stored",
+          "ok": true,
+          "detail": "digest=0xcd99d4b38fd8..."
+        },
+        {
+          "name": "duplicate_evidence_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'evidence exists'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'evidence exists'\", 'data': '"
+        },
+        {
+          "name": "valid_evidence_accepted",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "cross_request_replay_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'bad signature'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'bad signature'\", 'data': '0x08"
+        },
+        {
+          "name": "stale_evidence_over_max_skew_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'scope.skew exceeded'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'scope.skew exceeded'\", '"
+        },
+        {
+          "name": "late_evidence_after_deadline_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'scope.skew exceeded'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'scope.skew exceeded'\", '"
+        },
+        {
+          "name": "expired_after_deadline",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "audits": [],
+      "txs": [
+        {
+          "label": "registerModel:0x370c30cf",
+          "tx": "56b7a6e64a39becdd88e0defb6d1b9f0625f335967d5397df9eb606b3108f7b4",
+          "gas": 138582,
+          "block": 32
+        },
+        {
+          "label": "setProvider:0x370c30cf",
+          "tx": "1677550a2b14468f9f506b9343ec171ad429bd4e633dcb2d146a59c614da6c58",
+          "gas": 48914,
+          "block": 33
+        },
+        {
+          "label": "submitRequest:0xe5f07edc",
+          "tx": "0ec3e1e8ec8dffdb223388ae7634c8b4f51aa3cc22e40cfc992d5d1fe9456a2f",
+          "gas": 148175,
+          "block": 34
+        },
+        {
+          "label": "submitRequest:0x95fbb9c5",
+          "tx": "4f447c066892fe95d22efbaa3f3cbe8547a9ca8e2014ce0c4ace814d8039cd9f",
+          "gas": 148175,
+          "block": 35
+        },
+        {
+          "label": "submitRequest:0x37673419",
+          "tx": "fb816a0a206d901d2d55a7a8352fa15397ccd83d52e291866da236b4dce36637",
+          "gas": 148175,
+          "block": 36
+        },
+        {
+          "label": "submitEvidence:0xe5f07edc",
+          "tx": "420e9387a09d7cf142b7f5d4d41e00a70116a87640622c885ee132c8326e24da",
+          "gas": 168084,
+          "block": 37
+        },
+        {
+          "label": "verifyRequest:forged-1",
+          "tx": "d9cbb05fd8203c0087ef614c0bbe18d247e4311672291b131d225c6dbe914d69",
+          "gas": 73141,
+          "block": 38
+        },
+        {
+          "label": "expireRequest:forged-3",
+          "tx": "e67893a5e3820995ff66a1a9050912b5f10ac9a3e99c3dea14c92b7c7c32222d",
+          "gas": 30727,
+          "block": 41
+        }
+      ],
+      "notes": [],
+      "error": null,
+      "traceback": null,
+      "failed_checks": [],
+      "elapsed_s": 0.56
+    },
+    {
+      "id": "S5",
+      "name": "模型抢注/未授权 provider/零质押",
+      "passed": true,
+      "checks": [
+        {
+          "name": "model_registered",
+          "ok": true,
+          "detail": "active=True publisher=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 root=0x36e75b19..."
+        },
+        {
+          "name": "attacker_cannot_overwrite_active_model",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", 'data': '0x08"
+        },
+        {
+          "name": "model_root_publisher_stake_unchanged_after_attack",
+          "ok": true,
+          "detail": "publisher=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 root=0x36e75b19c7..."
+        },
+        {
+          "name": "unauthorized_provider_request_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'provider not authorized'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'provider not authori"
+        },
+        {
+          "name": "non_publisher_cannot_authorize_provider",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", 'data': '0x08"
+        },
+        {
+          "name": "attacker_cannot_revive_revoked_model",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", 'data': '0x08"
+        },
+        {
+          "name": "revoked_model_still_owned_by_publisher",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "zero_stake_registration_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'stake too low'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'stake too low'\", 'data': '0x08"
+        },
+        {
+          "name": "publisher_can_re_register_revoked_model",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "audits": [],
+      "txs": [
+        {
+          "label": "registerModel:0xcde17be1",
+          "tx": "c33bfdd44cfbaae30041ae9e706668ad92e836be4403758f84eb3bcbf8b571f0",
+          "gas": 138582,
+          "block": 42
+        },
+        {
+          "label": "setProvider:0xcde17be1",
+          "tx": "aebf595c666edf2b8012f665e6df8de495fe2d84a2f2a303830896111e89df6d",
+          "gas": 48914,
+          "block": 43
+        },
+        {
+          "label": "revokeModel",
+          "tx": "78ecef7db0f05ee4c8a242ff9c807d488a0a75b5a77d50939ec3d4c1be29b30c",
+          "gas": 30786,
+          "block": 44
+        },
+        {
+          "label": "reRegisterByPublisher",
+          "tx": "511fe2ed8b333a6d4b64ea5b0be481b0489663fc4c568c218f000b6e46713b36",
+          "gas": 53216,
+          "block": 45
+        }
+      ],
+      "notes": [],
+      "error": null,
+      "traceback": null,
+      "failed_checks": [],
+      "elapsed_s": 0.07
+    },
+    {
+      "id": "S6",
+      "name": "误报挑战：虚假指控反受损失",
+      "passed": true,
+      "checks": [
+        {
+          "name": "model_registered",
+          "ok": true,
+          "detail": "active=True publisher=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 root=0x36e75b19..."
+        },
+        {
+          "name": "tee_quote_valid_and_matches_registry",
+          "ok": true,
+          "detail": "measurement=0x36e75b19c7... expected=0x36e75b19c7... matches={'measurement': True, 'request_id': True, 'input_hash': True, 'output_hash': True}"
+        },
+        {
+          "name": "evidence_stored",
+          "ok": true,
+          "detail": "digest=0x9a3b19ff85c8..."
+        },
+        {
+          "name": "honest_request_verified",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "audit_report_digest_consistent:false-alarm",
+          "ok": true,
+          "detail": "digest=0xb894ecd32706..."
+        },
+        {
+          "name": "audit_report_signature:false-alarm",
+          "ok": true,
+          "detail": "signer=0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65"
+        },
+        {
+          "name": "honest_audit_no_shift",
+          "ok": true,
+          "detail": "p=0.958042"
+        },
+        {
+          "name": "audit_report_anchored:false-alarm",
+          "ok": true,
+          "detail": "stored=0xb894ecd32706... shift=False"
+        },
+        {
+          "name": "cannot_slash_with_false_report",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'no fraud report'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'no fraud report'\", 'data': '"
+        },
+        {
+          "name": "false_alarm_status_resolved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "false_alarm_publisher_stake_unchanged",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "false_alarm_challenger_loses_stake",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "false_alarm_publisher_compensated",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "audits": [
+        {
+          "tag": "false-alarm",
+          "report_path": "results/sim/reports/audit-7a80b56d8d8e2a32.json",
+          "verdict": "no_shift_detected",
+          "mmd2": -0.140655,
+          "p_value": 0.958042,
+          "negative_control_p": 0.643357,
+          "negative_control_verdict": "no_shift_detected",
+          "digest": "0xb894ecd32706ec8f95c5ce44a39040cd7bea3fe55fd8ce1897053c0b110c8f39",
+          "config": {
+            "prompts": [
+              "用一句话解释什么是哈希。",
+              "区块链为什么能防篡改？",
+              "什么是零知识证明？",
+              "模型权重文件为什么需要校验？",
+              "简单说说什么是数字签名。"
+            ],
+            "n_per_prompt": 5,
+            "n_samples_per_condition": 25,
+            "n_perm": 1000,
+            "alpha": 0.01,
+            "ngram": 3,
+            "ref_seed": 0,
+            "holdout_seed": 500,
+            "cand_seed": 1000,
+            "max_new_tokens": 24
+          }
+        }
+      ],
+      "txs": [
+        {
+          "label": "registerModel:0x2d62c64c",
+          "tx": "baf956cf2135a9ff5b01ef19eed08cddb82c5e67e66d23d93a5b0ef2cf608c28",
+          "gas": 138582,
+          "block": 46
+        },
+        {
+          "label": "setProvider:0x2d62c64c",
+          "tx": "21f1195325430856d9a6b81b707b97fe71bc7d1cc24dc13c3d2fd076854c0507",
+          "gas": 48914,
+          "block": 47
+        },
+        {
+          "label": "submitRequest:false-alarm",
+          "tx": "17e043c1d404d13542faede7f938c91b2df749c31857efcd57755afdf40eee53",
+          "gas": 148175,
+          "block": 48
+        },
+        {
+          "label": "submitEvidence:0x1a5e8d86",
+          "tx": "c6ab44f77c45506c7f86a1200aa401c96821f6410b57f98270a12418151a4f38",
+          "gas": 168084,
+          "block": 49
+        },
+        {
+          "label": "submitAuditReport:false-alarm",
+          "tx": "dc056515b1c1ce0cbfad4db81274f324530644e06bd8727d77de2e3c62ea901f",
+          "gas": 156190,
+          "block": 51
+        },
+        {
+          "label": "openDispute:false-alarm",
+          "tx": "2ddfa1f3fa5c965fb5acc15ba15939f917fbea1172d3b25361947dea300ac59f",
+          "gas": 178721,
+          "block": 52
+        },
+        {
+          "label": "resolveDispute:false-alarm",
+          "tx": "ea2b58f8fe234ff62a5e38402b8d9e37b67b3e992864d0caa1f4e065686c7b13",
+          "gas": 57643,
+          "block": 54
+        }
+      ],
+      "notes": [],
+      "error": null,
+      "traceback": null,
+      "failed_checks": [],
+      "elapsed_s": 0.58
+    },
+    {
+      "id": "S7",
+      "name": "争议期限、无报告不得罚没、提现",
+      "passed": true,
+      "checks": [
+        {
+          "name": "model_registered",
+          "ok": true,
+          "detail": "active=True publisher=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 root=0x36e75b19..."
+        },
+        {
+          "name": "no_fraud_report_no_slash",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'no fraud report'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'no fraud report'\", 'data': '"
+        },
+        {
+          "name": "withdraw_blocked_while_dispute_active",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'dispute active'\", 'data': '0x"
+        },
+        {
+          "name": "non_publisher_withdraw_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not publisher'\", 'data': '0x08"
+        },
+        {
+          "name": "publisher_withdraw_succeeds",
+          "ok": true,
+          "detail": "stake=10000000000000000 -> 0"
+        }
+      ],
+      "audits": [],
+      "txs": [
+        {
+          "label": "registerModel:0x38c3751b",
+          "tx": "86202ed37dfc379b72afb163757cc1088428142eab7dccca85f78870df30a7b7",
+          "gas": 138582,
+          "block": 55
+        },
+        {
+          "label": "setProvider:0x38c3751b",
+          "tx": "75f6cc0c2bd75ce27eb797e3e20a0cee344b0eff3fc6b2d7f291ff196d28849e",
+          "gas": 48914,
+          "block": 56
+        },
+        {
+          "label": "submitRequest:withdraw",
+          "tx": "3956240138f695080ae8cc258a310493aef8228eba091ef262af85e1664a500f",
+          "gas": 148163,
+          "block": 57
+        },
+        {
+          "label": "openDispute:withdraw",
+          "tx": "377d41526ae0a03f27d84e1171170b65b9d10effaf3bc5990efd2e833e548e30",
+          "gas": 134539,
+          "block": 58
+        },
+        {
+          "label": "revokeModel:withdraw",
+          "tx": "9185c5b52197c90c48782188d9fa9f92e85bd96c24f786949ec152e0e9a4cc6a",
+          "gas": 30786,
+          "block": 60
+        },
+        {
+          "label": "resolveDispute:withdraw",
+          "tx": "88c31a963f5dad233f7134772ac252ecb4565274cfd9db3c974045d24a033024",
+          "gas": 57503,
+          "block": 61
+        },
+        {
+          "label": "withdrawStake",
+          "tx": "48ab5e3b3e169e394e2c4f99a65a63961c81e8fd024624de056acd09ae26f40b",
+          "gas": 37843,
+          "block": 62
+        }
+      ],
+      "notes": [],
+      "error": null,
+      "traceback": null,
+      "failed_checks": [],
+      "elapsed_s": 0.07
+    },
+    {
+      "id": "S8",
+      "name": "审计报告伪造与重复",
+      "passed": true,
+      "checks": [
+        {
+          "name": "model_registered",
+          "ok": true,
+          "detail": "active=True publisher=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 root=0x36e75b19..."
+        },
+        {
+          "name": "non_whitelisted_audit_report_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+        },
+        {
+          "name": "bad_audit_signature_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'not verifier'\", 'data': '0x08c3"
+        },
+        {
+          "name": "insufficient_audit_samples_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'too few samples'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'too few samples'\", 'data': '"
+        },
+        {
+          "name": "invalid_alpha_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'bad alpha'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'bad alpha'\", 'data': '0x08c379a000"
+        },
+        {
+          "name": "duplicate_audit_report_rejected",
+          "ok": true,
+          "detail": "(\"execution reverted: Error: VM Exception while processing transaction: reverted with reason string 'report exists'\", {'message': \"Error: VM Exception while processing transaction: reverted with reason string 'report exists'\", 'data': '0x08"
+        },
+        {
+          "name": "audit_report_does_not_mark_verified",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "audits": [],
+      "txs": [
+        {
+          "label": "registerModel:0xc408a808",
+          "tx": "d91cbff4de8b3a80112b8469e14cb3e5becf48169f519d8c325bfab7a4dd616f",
+          "gas": 138582,
+          "block": 63
+        },
+        {
+          "label": "setProvider:0xc408a808",
+          "tx": "3ce49733190a40bf3d2637326dd7d92f4548fe754574c5bb7ece79723753e39f",
+          "gas": 48914,
+          "block": 64
+        },
+        {
+          "label": "submitRequest:audit-forgery",
+          "tx": "6524882d12d79aefafb6b03ee42c7ca73dc25c774eae795e8aa059e635c8c472",
+          "gas": 148175,
+          "block": 65
+        },
+        {
+          "label": "submitAuditReport:valid",
+          "tx": "28b5f6c8dd6ccd364e4ed3520a8d032459041d9c81cd44e792b668f7f8f8d5ea",
+          "gas": 156024,
+          "block": 66
+        }
+      ],
+      "notes": [],
+      "error": null,
+      "traceback": null,
+      "failed_checks": [],
+      "elapsed_s": 0.52
+    }
+  ]
+}

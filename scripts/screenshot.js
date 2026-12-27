@@ -3,8 +3,18 @@ const path = require("path");
 const fs = require("fs");
 const { chromium } = require("playwright-core");
 
-const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
-const URL = "http://localhost:8501";
+const CHROME = [
+  process.env.CHROME_PATH,
+  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium-browser",
+].filter(Boolean).find((p) => fs.existsSync(p));
+if (!CHROME) {
+  console.error("未找到 Chrome，请设置 CHROME_PATH 环境变量");
+  process.exit(1);
+}
+const URL = process.env.APP_URL || "http://localhost:8501";
 const OUT = path.join(__dirname, "..", "screenshots");
 
 (async () => {
@@ -34,7 +44,7 @@ const OUT = path.join(__dirname, "..", "screenshots");
   const tabs = [
     ["② 请求与证据", "02_请求与证据.png"],
     ["③ 核验", "03_核验.png"],
-    ["④ 争议", "04_争议.png"],
+    ["④ 审计与争议", "04_争议.png"],
     ["⑤ 审计查询", "05_审计查询.png"],
   ];
   for (const [label, file] of tabs) {

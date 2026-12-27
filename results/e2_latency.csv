@@ -1,3 +1,7 @@
-﻿mode,n,min_ms,p50_ms,max_ms,mean_ms
-sync,50,100.61,164.29,324.42,172.16
-async,50,7.89,8.91,9.56,8.84
+﻿stage,n,min_ms,p50_ms,max_ms,mean_ms
+submit_request,20,4.57,4.93,6.21,5.1
+submit_evidence,20,10.08,10.89,13.5,11.01
+verify_request,20,4.72,4.93,5.73,5.09
+submit_audit_report,20,8.85,9.47,10.14,9.41
+open_dispute,20,4.59,4.99,6.13,5.12
+resolve_dispute,20,4.89,5.25,6.44,5.39

@@ -33,3 +33,6 @@ experiments/contract.json
 # 系统文件
 .DS_Store
 Thumbs.db
+
+# 本地模型权重与仿真输出
+models/

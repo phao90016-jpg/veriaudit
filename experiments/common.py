@@ -115,3 +115,42 @@ def save_json(name, obj):
 
 def timer():
     return time.perf_counter()
+
+
+# ---------------------------------------------------------------------------
+# v2 协议：EIP-191 绑定签名与证据提交辅助（本地 Hardhat 演示账户 0）
+# 真实部署请通过 PRIVATE_KEY 指定对应账户私钥。
+# ---------------------------------------------------------------------------
+HARDHAT_KEY0 = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+
+
+def sign_binding(binding_hash, private_key=None):
+    """对合约返回的 binding hash 做 personal_sign，返回 0x 签名。"""
+    from eth_account import Account
+    from eth_account.messages import encode_defunct
+    key = private_key or os.getenv("PRIVATE_KEY") or HARDHAT_KEY0
+    if isinstance(binding_hash, (bytes, bytearray)):
+        binding_hash = Web3.to_hex(binding_hash)
+    raw = bytes.fromhex(binding_hash.removeprefix("0x"))
+    signed = Account.sign_message(encode_defunct(primitive=raw), private_key=key)
+    return Web3.to_hex(signed.signature)
+
+
+def submit_evidence_signed(w3, c, acct, request_id, digest, kind, scope,
+                           private_key=None):
+    """kind=1(ZK)/2(TEE)；env 必须匹配；返回交易回执。"""
+    binding = c.functions.evidenceBindingHash(request_id, digest, kind, scope).call()
+    sig = sign_binding(binding, private_key)
+    return send_tx(w3, c.functions.submitEvidence(
+        request_id, digest, kind, scope, sig), acct)
+
+
+def submit_audit_signed(w3, c, acct, request_id, report_digest, n_samples,
+                        alpha_bps, shift_detected, private_key=None):
+    binding = c.functions.auditReportBindingHash(
+        request_id, report_digest, int(n_samples), int(alpha_bps),
+        bool(shift_detected)).call()
+    sig = sign_binding(binding, private_key)
+    return send_tx(w3, c.functions.submitAuditReport(
+        request_id, report_digest, int(n_samples), int(alpha_bps),
+        bool(shift_detected), sig), acct)

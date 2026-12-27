@@ -8,7 +8,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "PingFang SC", "STHeiti", "Songti SC", "Arial Unicode MS", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
 BASE = Path(__file__).resolve().parent
@@ -52,20 +52,20 @@ def fig_e1():
 # ---------------- E2 ----------------
 def fig_e2():
     rows = read_csv("e2_latency.csv")
-    labels = ["同步", "异步批量"]
+    labels = [r["stage"] for r in rows]
     p50 = [float(r["p50_ms"]) for r in rows]
     mean = [float(r["mean_ms"]) for r in rows]
 
-    fig, ax = plt.subplots(figsize=(6, 4))
+    fig, ax = plt.subplots(figsize=(8.5, 4.2))
     x = range(len(labels))
     ax.bar([i - 0.2 for i in x], p50, width=0.4, label="p50", color=NAVY)
     ax.bar([i + 0.2 for i in x], mean, width=0.4, label="mean", color=TEAL)
     ax.set_xticks(list(x))
-    ax.set_xticklabels(labels)
-    ax.set_ylabel("端到端延迟 (ms)")
-    ax.set_title("E2  同步 vs 异步：端到端延迟")
+    ax.set_xticklabels(labels, rotation=20, ha="right")
+    ax.set_ylabel("单笔交易/阶段耗时 (ms)")
+    ax.set_title("E2  本地 Hardhat 各阶段延迟分解（不代表公链性能）")
     for i, v in enumerate(p50):
-        ax.text(i - 0.2, v, f"{v:.1f}", ha="center", va="bottom", fontsize=9)
+        ax.text(i - 0.2, v, f"{v:.0f}", ha="center", va="bottom", fontsize=8)
     ax.legend()
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()

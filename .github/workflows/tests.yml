@@ -1,0 +1,54 @@
+name: tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit-and-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Python dependencies (Stub/CI, no torch/model download)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Hardhat contract tests (L0)
+        run: npx hardhat test
+
+      - name: Simulation unit tests
+        run: python -m unittest discover -s sim/tests -v
+
+      - name: End-to-end Stub acceptance (L1, real local chain + provider HTTP + auditor)
+        run: npm run test:e2e
+
+      - name: Upload acceptance artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-sim-stub
+          path: results/sim/
+          if-no-files-found: ignore
+
+  # L2 real-model campaign is intentionally manual: weights are ~2.5 GB and not
+  # committed. Locally run:
+  #   npm run test:e2e:real
+  # See docs/TEST_PLAN.md §5.
