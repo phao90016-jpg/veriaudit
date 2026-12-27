@@ -30,6 +30,10 @@ def load_model(path):
 def quantize_model(model):
     """int8 动态量化：只量化 Linear 层，CPU 可跑"""
     import torch.ao.quantization as tq
+    # Apple Silicon / 仅 qnnpack 可用的 torch 构建需要显式选择引擎
+    engines = getattr(torch.backends.quantized, "supported_engines", [])
+    if "qnnpack" in engines:
+        torch.backends.quantized.engine = "qnnpack"
     return tq.quantize_dynamic(model, {torch.nn.Linear}, dtype=torch.qint8)
 
 

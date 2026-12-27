@@ -56,6 +56,11 @@ class Workflow(unittest.TestCase):
         second = self.page.selectbox[0].value
         self.assertNotEqual(first, second)
         self.assertEqual(self.page.metric[0].value, "声明匹配")
+        # v2：判服务商有责必须先锚定 shiftDetected=true 的行为审计报告
+        shift = next(x for x in self.page.checkbox if x.key == "audit-shift-" + second)
+        shift.set_value(True)
+        self.refresh()
+        self.click("提交审计报告")
         self.click("发起挑战")
         self.page.radio[1].set_value("服务商有责")
         self.refresh()
@@ -68,7 +73,8 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.page.metric[0].value, "声明匹配")
         data = record(self.w3, self.c, identifier(second), 0, self.w3.eth.get_block("latest"))
         self.assertEqual(data["snapshot"]["request"]["status"], 4)
-        self.assertEqual(len(data["events"]), 5)
+        self.assertEqual(len(data["events"]), 6)
+        self.assertTrue(data["snapshot"]["audit_report"]["shiftDetected"])
         for event in data["events"]:
             self.assertEqual(self.w3.eth.get_transaction_receipt(event["transaction"]).status, 1)
 
@@ -85,9 +91,10 @@ class Workflow(unittest.TestCase):
         next(x for x in self.page.button if x.label == "提交证据").click()
         self.page.run()
         self.assertFalse(self.page.exception)
-        self.assertIn("模型根", self.page.warning[0].value)
-        self.assertTrue(next(x for x in self.page.button if x.label == "执行核验").disabled)
-        self.assertEqual(self.page.metric[0].value, "声明不符")
+        # v2 在提交证据时就拒绝错误声明域，不再把垃圾证据锁进链上
+        self.assertIn("模型根", self.page.error[0].value)
+        self.assertTrue(all(b.label != "执行核验" for b in self.page.button))
+        self.assertEqual(self.page.metric[0].value, "待交证")
 
     def test_manual_match(self):
         self.page.radio[0].set_value("模型与新请求")

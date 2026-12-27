@@ -1,3 +1,5 @@
 ﻿distortion,mmd2,p_value,detected
-template,0.0621,0.005,1
-quantize,0.0098,0.1741,0
+ref,-0.023569,0.51049,0
+swap,0.033065,0.000999,1
+template,0.062097,0.000999,1
+quantize,0.000585,0.002997,1

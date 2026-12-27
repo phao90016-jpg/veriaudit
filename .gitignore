@@ -21,6 +21,7 @@ __pycache__/
 
 # 大文件（模型权重不入库，见 README）
 模型文件/
+models/
 *.safetensors
 *.bin
 *.pt

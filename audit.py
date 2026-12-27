@@ -4,10 +4,11 @@ from datetime import datetime, timezone
 from web3 import Web3
 
 STATUS = ["未登记", "已提交", "声明匹配", "争议中", "已裁决", "已过期", "已退款", "已拒绝"]
-KINDS = ["无证据", "ZK 声明", "TEE 报告", "行为检验"]
+KINDS = ["无证据", "ZK 证明", "TEE 报告", "行为检验（仅报告）"]
 EVENTS = {
     "RequestSubmitted": "提交请求", "EvidenceSubmitted": "提交证据",
     "RequestVerified": "声明匹配", "RequestExpired": "标记过期",
+    "AuditReportSubmitted": "锚定行为审计",
     "DisputeOpened": "发起挑战", "DisputeResolved": "裁决完成",
     "RequestRejected": "拒绝不匹配声明",
     "DisputeRefunded": "退还质押",
@@ -21,6 +22,14 @@ REASONS = {
     "scope.env empty": "未声明执行环境",
     "invalid environment": "执行环境包含未知标记",
     "scope.skew exceeded": "证据提交时间超出声明允许的偏差",
+    "evidence deadline passed": "超过请求截止时间才提交证据",
+    "kind not execution proof": "行为检验报告不能作为单请求执行证明",
+    "kind/env mismatch": "证据类型与执行环境不匹配",
+    "invalid coverage": "覆盖范围包含未知标记",
+    "bad maxSkew": "maxSkew 超出协议上限",
+    "unauthorized verifier": "验证者未获授权",
+    "not scope.verifier": "声明的验证者与提交者不一致",
+    "bad signature": "证据签名与绑定字段不匹配",
 }
 
 
@@ -57,6 +66,7 @@ def record(w3, contract, rid, start, head):
     if not request[6]:
         raise ValueError("当前合约中没有这条请求")
     evidence = read(f.getEvidence(rid))
+    audit_report = read(f.getAuditReport(rid))
     dispute = read(f.getDispute(rid))
     model = read(f.getModel(request[0]))
     reason = read(f.checkScope(rid))
@@ -88,11 +98,13 @@ def record(w3, contract, rid, start, head):
     named_evidence = fields(f.getEvidence(rid), evidence)
     scope = f.getEvidence(rid).abi["outputs"][0]["components"][2]["components"]
     named_evidence["scope"] = dict(zip((x["name"] for x in scope), evidence[2], strict=True))
+    named_audit = fields(f.getAuditReport(rid), audit_report)
     snapshot = {
         "request": fields(f.getRequest(rid), request),
         "model": fields(f.getModel(request[0]), model),
         "dispute": fields(f.getDispute(rid), dispute),
         "evidence": named_evidence,
+        "audit_report": named_audit,
     }
     if w3.eth.get_block(head.number).hash != head.hash:
         raise RuntimeError("读取期间节点已重置，请刷新")

@@ -126,3 +126,66 @@ def save_json(name, obj):
 
 def timer():
     return time.perf_counter()
+
+
+# ---------------------------------------------------------------------------
+# v2 协议：EIP-191 绑定签名与证据提交辅助（本地 Hardhat 演示账户 0）
+# 真实部署请通过 PRIVATE_KEY 指定对应账户私钥。
+# ---------------------------------------------------------------------------
+HARDHAT_KEY0 = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+HARDHAT_KEYS = [
+    HARDHAT_KEY0,
+    "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
+    "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a",
+    "0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6",
+    "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a",
+    "0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba",
+    "0x92db14e403b83dfe3df233f83dfa3a0d7096f21ca9b0d6d6b8d88b2b4ec1564e",
+    "0x4bbbf85ce3377467afe5d46f804f221813b2bb87f24d81f60f1fcdbf7cbf4356",
+    "0xdbda1821b80551c9d65939329250298aa3472ba22feea921c0cf5d620ea67b97",
+]
+
+
+def private_key_for(address):
+    """本地 Hardhat 演示：按地址取默认账户私钥；非默认账户需设置 PRIVATE_KEY。"""
+    env_key = os.getenv("PRIVATE_KEY", "").strip()
+    if env_key:
+        return env_key
+    from eth_account import Account
+    for candidate in HARDHAT_KEYS:
+        if Account.from_key(candidate).address.lower() == str(address).lower():
+            return candidate
+    raise RuntimeError(
+        f"账户 {address} 不是本地 Hardhat 默认账户；请设置对应 PRIVATE_KEY")
+
+
+def sign_binding(binding_hash, private_key=None):
+    """对合约返回的 binding hash 做 personal_sign，返回 0x 签名。"""
+    from eth_account import Account
+    from eth_account.messages import encode_defunct
+    key = private_key or os.getenv("PRIVATE_KEY") or HARDHAT_KEY0
+    if isinstance(binding_hash, (bytes, bytearray)):
+        binding_hash = Web3.to_hex(binding_hash)
+    raw = bytes.fromhex(binding_hash.removeprefix("0x"))
+    signed = Account.sign_message(encode_defunct(primitive=raw), private_key=key)
+    return Web3.to_hex(signed.signature)
+
+
+def submit_evidence_signed(w3, c, acct, request_id, digest, kind, scope,
+                           private_key=None):
+    """kind=1(ZK)/2(TEE)；env 必须匹配；返回交易回执。"""
+    binding = c.functions.evidenceBindingHash(request_id, digest, kind, scope).call()
+    sig = sign_binding(binding, private_key)
+    return send_tx(w3, c.functions.submitEvidence(
+        request_id, digest, kind, scope, sig), acct)
+
+
+def submit_audit_signed(w3, c, acct, request_id, report_digest, n_samples,
+                        alpha_bps, shift_detected, private_key=None):
+    binding = c.functions.auditReportBindingHash(
+        request_id, report_digest, int(n_samples), int(alpha_bps),
+        bool(shift_detected)).call()
+    sig = sign_binding(binding, private_key)
+    return send_tx(w3, c.functions.submitAuditReport(
+        request_id, report_digest, int(n_samples), int(alpha_bps),
+        bool(shift_detected), sig), acct)

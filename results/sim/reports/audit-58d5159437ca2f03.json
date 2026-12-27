@@ -1,0 +1,385 @@
+{
+  "report": {
+    "schema": "veriaudit.behavior_audit.v1",
+    "report_id": "audit-58d5159437ca2f03",
+    "issued_at": 1798398391,
+    "auditor": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+    "provider_endpoint": "http://127.0.0.1:52156",
+    "provider_address": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+    "request_id": "0xa88b2a9edf4add22a1c752f29abfddf7b864b9a969f7e2ecb6b0f8f0622a99f5",
+    "model_id": "0xbd0f15bea122951766a9fa89e04cd7c11313b1e3414deb4840cdcbe8e6a37ec3",
+    "model_root": "0xe9db8acfd72ab2c514aec02f7659d0dc795775c287ff3241220b6c567b48eded",
+    "provider_claim": {
+      "reported_model": "0xbd0f15bea122951766a9fa89e04cd7c11313b1e3414deb4840cdcbe8e6a37ec3",
+      "reported_root": "0xe9db8acfd72ab2c514aec02f7659d0dc795775c287ff3241220b6c567b48eded",
+      "claim_matches_registry": true
+    },
+    "config": {
+      "prompts": [
+        "用一句话解释什么是哈希。",
+        "区块链为什么能防篡改？",
+        "什么是零知识证明？",
+        "模型权重文件为什么需要校验？",
+        "简单说说什么是数字签名。"
+      ],
+      "n_per_prompt": 5,
+      "n_samples_per_condition": 25,
+      "n_perm": 1000,
+      "alpha": 0.01,
+      "ngram": 3,
+      "ref_seed": 0,
+      "holdout_seed": 500,
+      "cand_seed": 1000,
+      "max_new_tokens": 24
+    },
+    "reference": {
+      "backend": "hf:/Users/huangsirsmacbookairm5/Public/code/project/veriaudit/models/Qwen3-0.6B:none",
+      "role": "registered model A local reference"
+    },
+    "metrics": {
+      "mmd2": 0.085439,
+      "p_value": 0.001998,
+      "n_perm": 1000,
+      "per_prompt": {
+        "用一句话解释什么是哈希。": {
+          "mmd2": 0.147605,
+          "n_ref": 5,
+          "n_cand": 5
+        },
+        "区块链为什么能防篡改？": {
+          "mmd2": -0.00655,
+          "n_ref": 5,
+          "n_cand": 5
+        },
+        "什么是零知识证明？": {
+          "mmd2": 0.014497,
+          "n_ref": 5,
+          "n_cand": 5
+        },
+        "模型权重文件为什么需要校验？": {
+          "mmd2": 0.213743,
+          "n_ref": 5,
+          "n_cand": 5
+        },
+        "简单说说什么是数字签名。": {
+          "mmd2": 0.0579,
+          "n_ref": 5,
+          "n_cand": 5
+        }
+      },
+      "negative_control": {
+        "description": "reference vs held-out reference (same model)",
+        "mmd2": 0.039315,
+        "p_value": 0.06993,
+        "verdict": "no_shift_detected"
+      }
+    },
+    "verdict": "shift_detected",
+    "raw_outputs": {
+      "reference": {
+        "用一句话解释什么是哈希。": [
+          "哈希是一种将数据转换为唯一标识符（哈希值）的过程，用于快速验证数据的正确性",
+          "哈希是一种将数据或信息转换为唯一标识符（或称为哈希值）的技术，该标识符",
+          "哈希是一种将数据或信息转换为唯一标识符（如字符串或数字）的过程，以确保数据的",
+          "哈希是一种通过算法将数据转换为唯一字符串或数值的过程，通常用于数据存储和验证。",
+          "哈希是一种将数据或信息转换为唯一标识符（或称为键值对）的过程，通常用于快速"
+        ],
+        "区块链为什么能防篡改？": [
+          "区块链技术之所以能够防篡改，主要基于其核心的**分布式账本技术（Blockchain）** 和**",
+          "区块链技术之所以能防篡改，主要基于其独特的去中心化、分布式账本和不可篡改的",
+          "区块链技术之所以能有效防篡改，主要基于其底层的分布式账本技术（blockchain）和去",
+          "区块链之所以能防篡改，主要基于其**去中心化、不可篡改性、分布式账本和",
+          "区块链之所以能防篡改，主要基于其**分布式账本技术（Blockchain）** 的特性，具体原因"
+        ],
+        "什么是零知识证明？": [
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种密码学技术，它允许一方（称为“证明",
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种密码学技术，其核心目的是在不透露任何",
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种**加密技术**，其核心目的是在**不",
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种密码学技术，其核心目的是在不透露信息",
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种密码学技术，其核心目标是**在不"
+        ],
+        "模型权重文件为什么需要校验？": [
+          "模型权重文件（如 `.pt`、`.ptmx`、`.ptl` 等）在模型",
+          "模型权重文件（如 `.pt`、`.pth` 等格式）在使用时通常不需要直接校",
+          "模型权重文件（如 `.pt`、`.bin`、`.pth` 等）在训练和部署",
+          "模型权重文件（如 `.pt`、`.ptb`、`.pth` 等）在训练模型",
+          "模型权重文件（如 `.pt`、`.bin` 等格式）通常用于存储训练过程中模型的"
+        ],
+        "简单说说什么是数字签名。": [
+          "数字签名是一种**加密技术**，用于在数据（如文件、信息等）上添加一个**唯一标识",
+          "数字签名是一种通过加密技术对明文数据进行处理，从而生成一个具有唯一性、不可逆性、",
+          "数字签名是一种通过数字技术对数据进行加密和验证的机制，用于确保信息的完整性、真实性以及来源",
+          "数字签名是一种用于**验证信息或数据的完整性**和**真实性**的技术。它通过**非对称",
+          "数字签名是一种用于验证信息或数据完整性与真实性的一种技术。它通过使用一个密钥对数据进行加密"
+        ]
+      },
+      "holdout_reference": {
+        "用一句话解释什么是哈希。": [
+          "哈希是一种将数据转换为唯一标识符的过程，通常用于数据存储和验证。",
+          "哈希是一种将数据（如字符串）转换为唯一标识符（或称“键”）的过程，用于",
+          "哈希是一种将数据或字符串转换为唯一标识符（或称为哈希值）的技术，用于快速验证",
+          "哈希是一种将数据转换为唯一标识符（或称哈希值）的技术，用于快速比较和存储",
+          "哈希是一种将数据或字符串转换为唯一标识符的过程，通常用于数据存储和验证。"
+        ],
+        "区块链为什么能防篡改？": [
+          "区块链技术之所以能实现防篡改，主要基于其设计上的特性，这些特性包括：\n\n1. **分布式",
+          "区块链技术之所以能够防篡改，主要基于其**分布式账本技术（Digital Ledger System）** 的特性",
+          "区块链技术之所以能够防篡改，主要基于以下几个核心原理和机制：\n\n---\n\n### 1. **分布式账",
+          "区块链技术之所以能够防篡改，主要基于其设计中的几个核心机制，这些机制共同作用，使得数据",
+          "区块链技术之所以能防篡改，主要基于其**去中心化、不可篡改性和分布式账本**"
+        ],
+        "什么是零知识证明？": [
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种**非确认性验证技术**，其核心目的是",
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种**非直接验证**的技术，其核心目标是",
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种**密码学技术**，其核心目的是在不",
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种**非对抗性的**技术，其目的是**验证",
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种密码学技术，它允许一方（证明者）"
+        ],
+        "模型权重文件为什么需要校验？": [
+          "模型权重文件（如 `.pt` 或 `.ptmx` 文件）在使用模型进行推理或训练时，",
+          "模型权重文件（如 `.pt` 或 `.onnx`）通常不需要直接校验，因为校验主要是",
+          "模型权重文件（如 `.pt`、`.ptn` 等）通常用于存储模型的参数和",
+          "模型权重文件（如 `.pt` 或 `.bin` 文件）在训练和部署模型时非常重要，但**",
+          "模型权重文件（如 `.pt` 或 `.ptx` 文件）在训练和部署模型时，**校"
+        ],
+        "简单说说什么是数字签名。": [
+          "数字签名是一种用于保护数字信息安全的机制，其核心目的是确保信息的完整性和真实性。简单来说，",
+          "数字签名是一种**通过加密技术对明文数据进行加密处理后，由私钥进行解密**，",
+          "数字签名是一种通过加密技术对数据进行加密处理，确保数据的完整性和真实性的一种技术。它主要用于验证",
+          "数字签名是一种通过数学方法对信息进行加密的手段，其目的是确保信息的完整性和真实性。在数字",
+          "数字签名是一种通过算法对数据进行加密处理，以确保数据的完整性与真实性的一种技术手段。其核心"
+        ]
+      },
+      "candidate": {
+        "用一句话解释什么是哈希。": [
+          "哈希是一种将数据转换为唯一固定长度的字符串（哈希值）的过程，通常用于数据的唯一",
+          "哈希是一种通过数学方法将数据转换为唯一固定长度的字符串的过程，用于快速验证数据的正确性",
+          "哈希（Hash）是一种将输入数据转换为固定长度的二进制值的过程，通常用于数据验证",
+          "哈希是一种将输入数据转换为唯一确定值的过程，称为哈希值，通常用于密码学、数据",
+          "哈希是一种将输入数据转换为固定长度的二进制字符串的过程，用于唯一标识数据的存储和"
+        ],
+        "区块链为什么能防篡改？": [
+          "区块链之所以能防篡改，主要基于其**不可篡改性**（Immutability）和**分布式",
+          "区块链技术之所以能防篡改，主要基于其设计原则和底层技术特性。以下是几个关键原因：\n\n1",
+          "区块链之所以能够防篡改，主要是基于其去中心化、不可篡改和分布式账本的特点。以下是",
+          "区块链之所以能够防篡改，主要基于其去中心化、分布式账本和不可篡改的特性。",
+          "区块链之所以能够防篡改，主要基于其**分布式账本技术（Blockchain Technology）**的特性，具体"
+        ],
+        "什么是零知识证明？": [
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种**密码学技术**，其核心目标是**",
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种**非加密的验证方式**，其核心目的是",
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种密码学方法，它允许一方（称为“证明",
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种**非直接**验证信息的证明方式，其",
+          "零知识证明（Zero-Knowledge Proof, ZKP）是一种密码学技术，它允许一方（证明者）"
+        ],
+        "模型权重文件为什么需要校验？": [
+          "模型权重文件（如 .model 或 .pt 文件）的校验通常是为了确保模型的训练过程和推理",
+          "模型权重文件（如Hugging Face的`model.yaml`）是用于存储和保存训练过程中模型的参数",
+          "模型权重文件（如 `.pt` 或 `.ptx` 文件）在训练和推理过程中非常重要。校验",
+          "模型权重文件（也称为模型权重文件）是训练模型时用来保存模型参数的文件。这些文件在",
+          "模型权重文件（如 .pt、.ptb 等）在训练和推理时使用，其校"
+        ],
+        "简单说说什么是数字签名。": [
+          "数字签名是一种用于确保数据或文件在传输或存储过程中安全的加密技术。它通过使用私钥（",
+          "数字签名（Digital Signature）是一种在数字签名技术中使用的一种**密码学方法**，用于对数据或",
+          "数字签名（Digital Signature）是一种通过数字技术对数据进行加密处理，使其无法被篡改或伪造的",
+          "数字签名（Digital Signature）是一种用于加密数据或消息的算法和方法，它确保信息的完整性和真实性",
+          "数字签名是一种用于加密和验证信息安全性的技术。它通过将信息（比如文本或数据）与一个"
+        ]
+      }
+    }
+  },
+  "digest": "0xe700cbd9c3501e60e550baa82a0d7eb5241bf9dc0352806a6eace6c2df6690eb",
+  "signature": "0x6c3bb02298025ba8385ae623e2767455c89c2549415a3252203ee008fd8c5aed54c397b992f31bd310698089c31cf4c754fcc3b644a5167231e7caa7e28bcff71c",
+  "verdict": "shift_detected",
+  "metrics": {
+    "mmd2": 0.085439,
+    "p_value": 0.001998,
+    "n_perm": 1000,
+    "per_prompt": {
+      "用一句话解释什么是哈希。": {
+        "mmd2": 0.147605,
+        "n_ref": 5,
+        "n_cand": 5
+      },
+      "区块链为什么能防篡改？": {
+        "mmd2": -0.00655,
+        "n_ref": 5,
+        "n_cand": 5
+      },
+      "什么是零知识证明？": {
+        "mmd2": 0.014497,
+        "n_ref": 5,
+        "n_cand": 5
+      },
+      "模型权重文件为什么需要校验？": {
+        "mmd2": 0.213743,
+        "n_ref": 5,
+        "n_cand": 5
+      },
+      "简单说说什么是数字签名。": {
+        "mmd2": 0.0579,
+        "n_ref": 5,
+        "n_cand": 5
+      }
+    },
+    "negative_control": {
+      "description": "reference vs held-out reference (same model)",
+      "mmd2": 0.039315,
+      "p_value": 0.06993,
+      "verdict": "no_shift_detected"
+    }
+  },
+  "receipts": [
+    {
+      "receipt": {
+        "provider": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+        "claimed_model": "0xbd0f15bea122951766a9fa89e04cd7c11313b1e3414deb4840cdcbe8e6a37ec3",
+        "claimed_root": "0xe9db8acfd72ab2c514aec02f7659d0dc795775c287ff3241220b6c567b48eded",
+        "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4241",
+        "input_hash": "0xb69c7b7eacd597011f0cab177ab76877dc32ac116380cf4638e81d6c1c6539fd",
+        "output_hash": "0x06271f47050fc0da497550b2a94a12f0ab8cd3e444befa0f9dc72bc1538a2b95",
+        "timestamp": 1798398353,
+        "nonce": "0x6ac10d4831cb6e86fcabaf7ef981934d0c94e8f889a1fe701d814eef25259a75",
+        "tee_quote": {
+          "payload": {
+            "kind": "veriaudit.simulated_tee_quote.v1",
+            "authority": "0x6Eae423082d6971843CC30dcD8258C9eCf2E1aBF",
+            "measurement": "0xa51aa6814c0b579b0d032ec681f44d3fe6d92b586802633de2c806bbba92772f",
+            "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4241",
+            "input_hash": "0xb69c7b7eacd597011f0cab177ab76877dc32ac116380cf4638e81d6c1c6539fd",
+            "output_hash": "0x06271f47050fc0da497550b2a94a12f0ab8cd3e444befa0f9dc72bc1538a2b95",
+            "nonce": "0x6ac10d4831cb6e86fcabaf7ef981934d0c94e8f889a1fe701d814eef25259a75",
+            "timestamp": 1798398353
+          },
+          "digest": "0x90df59a07f7663b87f3a13d2426a0bf7f29784ed6863a97367e1cc9fbd698224",
+          "signature": "0x43a7107129f08bf0aa2cfc19dce04a09d5b516caedf6701b46fefcb51ce6b62920dd15514b3d9e667e20a61bc101308cc5d0164779c5645b65e050771e5065ac1c"
+        }
+      },
+      "digest": "0xabbb7e28ae02ed111f452b826ca0561ca62a1e881b1bab6bf592840d7b2ec192",
+      "provider_signature": "0xe8334aeda967c74790d76bf8ff82384e44d07984d6ceccc8532f583959d03231739e28c9c4eb23118763873f3000797dc8fa330e2e1012362537f5b56a91d8dc1c",
+      "claimed_model": "0xbd0f15bea122951766a9fa89e04cd7c11313b1e3414deb4840cdcbe8e6a37ec3",
+      "claimed_root": "0xe9db8acfd72ab2c514aec02f7659d0dc795775c287ff3241220b6c567b48eded"
+    },
+    {
+      "receipt": {
+        "provider": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+        "claimed_model": "0xbd0f15bea122951766a9fa89e04cd7c11313b1e3414deb4840cdcbe8e6a37ec3",
+        "claimed_root": "0xe9db8acfd72ab2c514aec02f7659d0dc795775c287ff3241220b6c567b48eded",
+        "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4242",
+        "input_hash": "0x2be981e2bd02bb3588ee24ecd35840b38ddd79fe4d06a324cfe034adb95dae8f",
+        "output_hash": "0xe8766d422c0e9cfaabdf3cda60e9e8cb2eee89ab2e63209c997c2717404cd695",
+        "timestamp": 1798398361,
+        "nonce": "0x471e0d1ce712fb6bdab0cdfd21de406d628f17cbe56e7458df2164ad1d99758d",
+        "tee_quote": {
+          "payload": {
+            "kind": "veriaudit.simulated_tee_quote.v1",
+            "authority": "0x6Eae423082d6971843CC30dcD8258C9eCf2E1aBF",
+            "measurement": "0xa51aa6814c0b579b0d032ec681f44d3fe6d92b586802633de2c806bbba92772f",
+            "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4242",
+            "input_hash": "0x2be981e2bd02bb3588ee24ecd35840b38ddd79fe4d06a324cfe034adb95dae8f",
+            "output_hash": "0xe8766d422c0e9cfaabdf3cda60e9e8cb2eee89ab2e63209c997c2717404cd695",
+            "nonce": "0x471e0d1ce712fb6bdab0cdfd21de406d628f17cbe56e7458df2164ad1d99758d",
+            "timestamp": 1798398361
+          },
+          "digest": "0x6718e5c0ce2a6b2181083533b3f3673296464ad7a169a429abc2c6c9cb4fe752",
+          "signature": "0xf1b194126f3cbf034bfa208c3fab1094f892550e664d2c1881caa396c50ba9332a9102e4293d6ed152de5a7ed26b6101871c1b7a81477a7d1ae08fa078c31b951c"
+        }
+      },
+      "digest": "0x04e193e09b425347ccf8e29b8213bb402f1f4958ff994e5b6572ed49d05c6711",
+      "provider_signature": "0x3d5bdca541664ff8246b5b37492a59af11d2f672fa5f8ce66b9b98b3a05fcd9d50a4baceb5f9c83e2eb03883c65fcb25975d4aa252a279b7d4ac959b71961abd1c",
+      "claimed_model": "0xbd0f15bea122951766a9fa89e04cd7c11313b1e3414deb4840cdcbe8e6a37ec3",
+      "claimed_root": "0xe9db8acfd72ab2c514aec02f7659d0dc795775c287ff3241220b6c567b48eded"
+    },
+    {
+      "receipt": {
+        "provider": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+        "claimed_model": "0xbd0f15bea122951766a9fa89e04cd7c11313b1e3414deb4840cdcbe8e6a37ec3",
+        "claimed_root": "0xe9db8acfd72ab2c514aec02f7659d0dc795775c287ff3241220b6c567b48eded",
+        "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4243",
+        "input_hash": "0x66eaf83ae325e11757f44a1731476734fb776652dd19f33036ae168b7e1295bf",
+        "output_hash": "0x4c7f412baaae0091c9be5cd2bd7a2a5278b4bd9aa3cbcbcee74bc970f339338e",
+        "timestamp": 1798398369,
+        "nonce": "0xe0caf429097d876175491e3aa3a17a269742aa1a5a846157f875e3148b94dbe7",
+        "tee_quote": {
+          "payload": {
+            "kind": "veriaudit.simulated_tee_quote.v1",
+            "authority": "0x6Eae423082d6971843CC30dcD8258C9eCf2E1aBF",
+            "measurement": "0xa51aa6814c0b579b0d032ec681f44d3fe6d92b586802633de2c806bbba92772f",
+            "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4243",
+            "input_hash": "0x66eaf83ae325e11757f44a1731476734fb776652dd19f33036ae168b7e1295bf",
+            "output_hash": "0x4c7f412baaae0091c9be5cd2bd7a2a5278b4bd9aa3cbcbcee74bc970f339338e",
+            "nonce": "0xe0caf429097d876175491e3aa3a17a269742aa1a5a846157f875e3148b94dbe7",
+            "timestamp": 1798398369
+          },
+          "digest": "0xf054d82ab7c0c7deb188273a7e1a685c28315c97f7e42d45387f4f4d2b2b76f9",
+          "signature": "0xc748a88b2e1eabbc0df6aa1e91eb8aaae75608439c46a874c2186cafb79ae366465ce15395be19424d0c2b471afcb26b5772701e59a1fc35c04d3c9188f382ed1c"
+        }
+      },
+      "digest": "0x604699baa88c3bb5d75836b8e8db52ecadc956f54ce3c811e88449de13e76db3",
+      "provider_signature": "0xd6d62ac54424e173900ad22773a6198b7379b06ffc12177d0305b42aac984e2154ae851a2df36e93f72af991c61e2f941a825ff7453e6b658c372ec369f251551b",
+      "claimed_model": "0xbd0f15bea122951766a9fa89e04cd7c11313b1e3414deb4840cdcbe8e6a37ec3",
+      "claimed_root": "0xe9db8acfd72ab2c514aec02f7659d0dc795775c287ff3241220b6c567b48eded"
+    },
+    {
+      "receipt": {
+        "provider": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+        "claimed_model": "0xbd0f15bea122951766a9fa89e04cd7c11313b1e3414deb4840cdcbe8e6a37ec3",
+        "claimed_root": "0xe9db8acfd72ab2c514aec02f7659d0dc795775c287ff3241220b6c567b48eded",
+        "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4244",
+        "input_hash": "0xd9c5aaffe8b5248a3771f9721ef1212de50924807acd48185d7323992d671d79",
+        "output_hash": "0x3b56376f65a06e8fec41686aa7f5fd32fcbaf9d338674d9795fdeaf06cc941a2",
+        "timestamp": 1798398376,
+        "nonce": "0x5303fc8cbb422b04515279708ff5135a2bfb1bcb8a5e72f212fbe85617cfb3e9",
+        "tee_quote": {
+          "payload": {
+            "kind": "veriaudit.simulated_tee_quote.v1",
+            "authority": "0x6Eae423082d6971843CC30dcD8258C9eCf2E1aBF",
+            "measurement": "0xa51aa6814c0b579b0d032ec681f44d3fe6d92b586802633de2c806bbba92772f",
+            "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4244",
+            "input_hash": "0xd9c5aaffe8b5248a3771f9721ef1212de50924807acd48185d7323992d671d79",
+            "output_hash": "0x3b56376f65a06e8fec41686aa7f5fd32fcbaf9d338674d9795fdeaf06cc941a2",
+            "nonce": "0x5303fc8cbb422b04515279708ff5135a2bfb1bcb8a5e72f212fbe85617cfb3e9",
+            "timestamp": 1798398376
+          },
+          "digest": "0x52c2e6dc63bd199863c800ecb64864fb0388870edf3fa056242eeadf4bd50297",
+          "signature": "0xdd622aa4e102c82d054a41b117e38edf80c78e55f016892db5d88719d6fa44653be9965f96dd4013404a05a882e28168c1606c9e717a342731c8dfacee1d4f4c1b"
+        }
+      },
+      "digest": "0xf4d1692a924a152152a1802a5c7bc0503a7cf34e487be49cb06c13c55e5a7cfc",
+      "provider_signature": "0x053403cf398ec74a62d276894afa9a89610c7c7f60753271edef09854d67e015010e71cadd3a5872f4f16b76cb89a92c4ef4bbfa509f14b2c219784544fb8bd51b",
+      "claimed_model": "0xbd0f15bea122951766a9fa89e04cd7c11313b1e3414deb4840cdcbe8e6a37ec3",
+      "claimed_root": "0xe9db8acfd72ab2c514aec02f7659d0dc795775c287ff3241220b6c567b48eded"
+    },
+    {
+      "receipt": {
+        "provider": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+        "claimed_model": "0xbd0f15bea122951766a9fa89e04cd7c11313b1e3414deb4840cdcbe8e6a37ec3",
+        "claimed_root": "0xe9db8acfd72ab2c514aec02f7659d0dc795775c287ff3241220b6c567b48eded",
+        "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4245",
+        "input_hash": "0xcdcc485397d5c2487e93888ade45b4f9a95401603eca1612b4f8acb68068a76b",
+        "output_hash": "0x6e933d91cc6e179754da8b3a975108df5aeaf8e0fe86b8bac09f1ff85a63762b",
+        "timestamp": 1798398384,
+        "nonce": "0xaf49ea9757ae43793c0a75426d2cf4c6c1e1ed2f7905a39279d4a22afedd3884",
+        "tee_quote": {
+          "payload": {
+            "kind": "veriaudit.simulated_tee_quote.v1",
+            "authority": "0x6Eae423082d6971843CC30dcD8258C9eCf2E1aBF",
+            "measurement": "0xa51aa6814c0b579b0d032ec681f44d3fe6d92b586802633de2c806bbba92772f",
+            "request_id": "0x00000000000000000000000000000000000000000000000000000000000f4245",
+            "input_hash": "0xcdcc485397d5c2487e93888ade45b4f9a95401603eca1612b4f8acb68068a76b",
+            "output_hash": "0x6e933d91cc6e179754da8b3a975108df5aeaf8e0fe86b8bac09f1ff85a63762b",
+            "nonce": "0xaf49ea9757ae43793c0a75426d2cf4c6c1e1ed2f7905a39279d4a22afedd3884",
+            "timestamp": 1798398384
+          },
+          "digest": "0x88ef9b5748d86274a4bf8308203ce4a7f1955f66bbfe7f21c6e21a1b95d8e56b",
+          "signature": "0x62305d141815348c4926b365eb2abe92acab94ee2e2f2b7b9f23ec4c79325ad90240d31d088c518d87232f81a84413dc554abe841a91489c0721a9c8a0e9f8181c"
+        }
+      },
+      "digest": "0x147b85f22d94ae3ccf54ec8fe3325abdca1c7d4a79995a5a31a43c2a37c34d4f",
+      "provider_signature": "0xde679eb8bf84aeb94a414801a3daddb120d19849083f759be5343b08eb4f88e01a1de6eecf518885ef8f701b8fbb929319a4434366a74eb98c0bd75161b841c61c",
+      "claimed_model": "0xbd0f15bea122951766a9fa89e04cd7c11313b1e3414deb4840cdcbe8e6a37ec3",
+      "claimed_root": "0xe9db8acfd72ab2c514aec02f7659d0dc795775c287ff3241220b6c567b48eded"
+    }
+  ]
+}

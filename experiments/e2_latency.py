@@ -11,7 +11,8 @@ import statistics
 
 from uuid import uuid4
 from common import (connect, load_contract, send_tx, keccak_hex,
-                    merkle_root, save_csv)
+                    merkle_root, save_csv, submit_evidence_signed,
+                    private_key_for)
 
 N_REQUESTS = 50
 BATCH_SIZE = 10
@@ -21,14 +22,16 @@ def run():
     run_id = uuid4().hex
     w3 = connect()
     c = load_contract(w3)
-    acct = w3.eth.accounts[0]
+    owner, publisher, provider, verifier, challenger = w3.eth.accounts[:5]
+    verifier_key = private_key_for(verifier)
 
     model_id = keccak_hex(f"{run_id}-qwen3-0.6b-v1")
     root = keccak_hex("weights-root-qwen3-0.6b")
     manifest = keccak_hex("manifest-v1")
     if c.functions.getModel(model_id).call()[5] is False:
         send_tx(w3, c.functions.registerModel(model_id, root, manifest, 1),
-                acct, value=w3.to_wei(0.01, "ether"))
+                publisher, value=w3.to_wei(0.01, "ether"))
+        send_tx(w3, c.functions.setProvider(model_id, provider, True), publisher)
 
     # ---------- 同步路径 ----------
     sync_lat = []
@@ -36,11 +39,11 @@ def run():
         t0 = time.perf_counter()
         rid = keccak_hex(f"{run_id}-sync-{i}")
         send_tx(w3, c.functions.submitRequest(
-            rid, model_id, keccak_hex(f"in-{i}"), keccak_hex(f"out-{i}")), acct)
-        scope = (root, 1, 1, 3600, acct)
-        send_tx(w3, c.functions.submitEvidence(
-            rid, keccak_hex(f"ev-{i}"), 3, scope), acct)
-        send_tx(w3, c.functions.verifyRequest(rid), acct)
+            rid, model_id, keccak_hex(f"in-{i}"), keccak_hex(f"out-{i}")), provider)
+        scope = (root, 1, 2, 3600, verifier)
+        submit_evidence_signed(w3, c, verifier, rid, keccak_hex(f"ev-{i}"),
+                               2, scope, private_key=verifier_key)
+        send_tx(w3, c.functions.verifyRequest(rid), provider)
         sync_lat.append((time.perf_counter() - t0) * 1000)  # ms
 
     # ---------- 异步路径 ----------
@@ -52,9 +55,9 @@ def run():
             starts.append(time.perf_counter())
             rid = keccak_hex(f"{run_id}-async-{i}")
             send_tx(w3, c.functions.submitRequest(
-                rid, model_id, keccak_hex(f"ain-{i}"), keccak_hex(f"aout-{i}")), acct)
+                rid, model_id, keccak_hex(f"ain-{i}"), keccak_hex(f"aout-{i}")), provider)
             leaves.append(keccak_hex(f"ev-{rid.hex()}"))
-        send_tx(w3, c.functions.submitBatch(merkle_root(leaves), len(leaves)), acct)
+        send_tx(w3, c.functions.submitBatch(merkle_root(leaves), len(leaves)), provider)
         finished = time.perf_counter()
         async_lat.extend((finished - t) * 1000 for t in starts)
 

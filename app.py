@@ -8,7 +8,8 @@ from web3 import Web3
 from web3.exceptions import Web3Exception
 
 from audit import KINDS, REASONS, STATUS, history, identifier, record, timestamp
-from experiments.common import connect, load_contract, send_tx
+from experiments.common import (connect, load_contract, send_tx,
+                                sign_binding, private_key_for)
 
 st.set_page_config(page_title="VeriAudit · 推理审计", layout="wide")
 st.markdown("""
@@ -32,6 +33,7 @@ try:
     if len(accounts) < 5 or accounts[0] != f.owner().call():
         raise RuntimeError("需要包含部署者及另外四个解锁账户的本地节点")
     owner, publisher, provider, verifier, challenger = accounts[:5]
+    verifier_key = private_key_for(verifier)
     head = w3.eth.get_block("latest")
     deployment = (c.address, hex32(w3.eth.get_block(0).hash))
     if state.get("deployment") != deployment:
@@ -52,14 +54,58 @@ def send(fn, actor, value=0):
     return receipt
 
 
+def explain(exc):
+    msg = str(exc)
+    for key, value in REASONS.items():
+        if key in msg:
+            return value
+    return msg
+
+
 def commit(fn, actor, value=0, select=None):
     try:
         send(fn, actor, value)
-    except (Web3Exception, ValueError, RuntimeError, OSError) as exc:
-        st.error(f"操作未完成 · {exc}")
+    except Exception as exc:
+        st.error(f"操作未完成 · {explain(exc)}")
         return
     if select:
         state["pending"] = hex32(select)
+    st.rerun()
+
+
+def commit_register(mid, root, manifest, version, amount):
+    try:
+        send(f.registerModel(mid, root, manifest, version), publisher, amount)
+        # v2：服务商需由模型发布者授权后才能提交请求
+        send(f.setProvider(mid, provider, True), publisher)
+    except Exception as exc:
+        st.error(f"操作未完成 · {explain(exc)}")
+        return
+    st.rerun()
+
+
+def commit_evidence(rid, digest, kind, scope):
+    try:
+        h = f.evidenceBindingHash(rid, digest, kind, scope).call()
+        sig = sign_binding(h, verifier_key)
+        send(f.submitEvidence(rid, digest, kind, scope, sig), verifier)
+    except Exception as exc:
+        st.error(f"操作未完成 · {explain(exc)}")
+        return
+    st.rerun()
+
+
+def commit_audit(rid, digest, n_samples, alpha_bps, shift_detected):
+    try:
+        h = f.auditReportBindingHash(
+            rid, digest, int(n_samples), int(alpha_bps), bool(shift_detected)).call()
+        sig = sign_binding(h, verifier_key)
+        send(f.submitAuditReport(
+            rid, digest, int(n_samples), int(alpha_bps), bool(shift_detected), sig),
+            verifier)
+    except Exception as exc:
+        st.error(f"操作未完成 · {explain(exc)}")
+        return
     st.rerun()
 
 
@@ -69,13 +115,19 @@ def example():
     m = f.getModel(mid).call()
     if m[0] == bytes(32):
         send(f.registerModel(mid, root, identifier("sample-manifest"), 1), publisher, stake_min)
+        send(f.setProvider(mid, provider, True), publisher)
     elif not m[5] or m[0] != root:
         raise ValueError("样例模型已撤销或登记内容不符，请使用自定义模型")
+    if not f.providers(mid, provider).call():
+        send(f.setProvider(mid, provider, True), publisher)
     rid = identifier(uuid4().hex)
     send(f.submitRequest(rid, mid, identifier("input"), identifier("output")), provider)
     state["pending"] = hex32(rid)
-    send(f.submitEvidence(rid, identifier("sample-evidence"), 3,
-                          (root, 1, 1, 3600, verifier)), verifier)
+    scope = (root, 1, 2, 3600, verifier)
+    digest = identifier("sample-evidence")
+    h = f.evidenceBindingHash(rid, digest, 2, scope).call()
+    sig = sign_binding(h, verifier_key)
+    send(f.submitEvidence(rid, digest, 2, scope, sig), verifier)
     send(f.verifyRequest(rid), provider)
 
 
@@ -91,8 +143,8 @@ def registry():
         manifest = st.text_input("清单", "manifest-" + name)
         amount = st.number_input("发布质押（ETH）", min_value=0.01, value=0.01, step=0.01)
         if st.button("登记模型", type="primary"):
-            commit(f.registerModel(mid, identifier(root), identifier(manifest), version),
-                   publisher, w3.to_wei(amount, "ether"))
+            commit_register(mid, identifier(root), identifier(manifest), version,
+                            w3.to_wei(amount, "ether"))
     else:
         st.write(f"版本 {model[6]} · {'有效' if model[5] else '已撤销'} · 质押 {w3.from_wei(model[4], 'ether')} ETH")
         st.code(f"ID  {hex32(mid)}\n根  {hex32(model[0])}\n清单  {hex32(model[1])}\n发布者  {model[2]}")
@@ -114,19 +166,20 @@ def registry():
 
 def evidence_form(rid, model):
     st.subheader("提交证据")
-    st.caption("每条请求只接收一份证据。提交后可发起挑战，无法覆盖原记录。")
+    st.caption("每条请求只接收一份证据。v2 只接受白名单验证者签名的 ZK/TEE 执行证据；"
+               "行为审计报告在「争议处理」中单独锚定。")
     digest = st.text_input("证据内容或摘要", key="digest-" + hex32(rid))
     root = st.text_input("证据声明的模型根", hex32(model["root"]), key="root-" + hex32(rid))
     a, b = st.columns(2)
-    kind = a.selectbox("证据类型", (3, 1, 2), format_func=KINDS.__getitem__)
-    skew = b.number_input("最大时间偏差（秒）", 1, 86400, 3600)
+    kind = a.selectbox("证据类型", (2, 1), format_func=KINDS.__getitem__)
+    skew = b.number_input("最大时间偏差（秒）", 1, 3600, 3600)
     coverage = a.multiselect("覆盖范围", ["前向", "采样", "工具调用"], ["前向"])
-    env = b.multiselect("执行环境", ["原生", "TEE", "ZK"], ["原生"])
-    if st.button("提交证据", disabled=not f.verifiers(verifier).call() or not digest.strip() or not env or not coverage, type="primary"):
+    env_label = b.selectbox("执行环境", ["TEE", "ZK"], index=0)
+    if st.button("提交证据", disabled=not f.verifiers(verifier).call() or not digest.strip() or not coverage, type="primary"):
         cov = sum({"前向": 1, "采样": 2, "工具调用": 4}[x] for x in coverage)
-        flags = sum({"原生": 1, "TEE": 2, "ZK": 4}[x] for x in env)
+        flags = {"TEE": 2, "ZK": 4}[env_label]
         scope = (identifier(root), cov, flags, skew, verifier)
-        commit(f.submitEvidence(rid, identifier(digest), kind, scope), verifier)
+        commit_evidence(rid, identifier(digest), kind, scope)
 
 
 def details(rid):
@@ -134,6 +187,7 @@ def details(rid):
     request = data["snapshot"]["request"]
     evidence = data["snapshot"]["evidence"]
     model = data["snapshot"]["model"]
+    audit_report = data["snapshot"]["audit_report"]
     dispute_info = data["snapshot"]["dispute"]
     status = request['status']
     closed = head.timestamp > request['deadline']
@@ -184,6 +238,32 @@ def details(rid):
         else:
             st.info("该请求未提交证据")
     with dispute:
+        st.subheader("行为审计报告（分布级证据）")
+        st.caption("独立审计员对服务商 API 黑盒采样做 MMD 检验，报告可锚定到请求；"
+                   "报告只作为争议裁决依据，不能使请求变为声明匹配。")
+        if audit_report["exists"]:
+            st.code(
+                f"摘要  {hex32(audit_report['digest'])}\n"
+                f"审计员  {audit_report['auditor']}\n"
+                f"样本数  {audit_report['nSamples']} · alpha {audit_report['alphaBps']} bps\n"
+                f"检出偏移  {bool(audit_report['shiftDetected'])}\n"
+                f"提交于  {timestamp(audit_report['submittedAt'])}",
+                language=None)
+        elif status in (1, 2) and not closed:
+            st.caption("尚未锚定行为审计报告。未检出时不得判服务商有责；检出后才可判有责。")
+            adigest = st.text_input("审计报告内容或摘要", "audit-" + hex32(rid)[:10],
+                                    key="audit-digest-" + hex32(rid))
+            c1, c2, c3 = st.columns(3)
+            nsamples = c1.number_input("样本数", 4, 100000, 25,
+                                       key="audit-n-" + hex32(rid))
+            alpha_bps = c2.number_input("alpha (bps, 100=0.01)", 1, 10000, 100,
+                                        key="audit-alpha-" + hex32(rid))
+            shift = c3.checkbox("检出行为偏移", key="audit-shift-" + hex32(rid))
+            if st.button("提交审计报告", disabled=not adigest.strip() or
+                         not f.verifiers(verifier).call()):
+                commit_audit(rid, identifier(adigest), nsamples, alpha_bps, shift)
+        else:
+            st.info("当前状态不可再锚定行为审计报告。")
         if status in (1, 2) and not closed:
             amount = st.number_input("挑战质押（ETH）", min_value=0.01, value=0.01, step=0.01)
             if st.button("发起挑战"):
@@ -196,7 +276,12 @@ def details(rid):
                     if st.button("退还挑战金"):
                         commit(f.refundDispute(rid), challenger)
                 else:
-                    verdict = st.radio("仲裁结论", ["服务商有责", "挑战不成立"], index=None)
+                    has_fraud = bool(audit_report["exists"] and audit_report["shiftDetected"])
+                    options = ["服务商有责"] if has_fraud else ["挑战不成立"]
+                    if not has_fraud:
+                        st.caption("无 shiftDetected=true 的审计报告，不能判定服务商有责；"
+                                   "仅可判挑战不成立，或等仲裁超时后退还挑战金。")
+                    verdict = st.radio("仲裁结论", options, index=None)
                     if st.button("确认裁决", disabled=verdict is None):
                         commit(f.resolveDispute(rid, verdict == "服务商有责"), owner)
             elif status == 6:

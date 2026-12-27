@@ -2,29 +2,51 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { time, loadFixture } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe("请求一致性与结算", function () {
+describe("请求一致性与结算（v2）", function () {
   const id = ethers.id("immutable-v1");
   const root = ethers.id("root");
   const rid = ethers.id("audit");
+  const reportDigest = ethers.id("audit-report");
   const stake = ethers.parseEther("0.01");
 
   async function setup() {
-    const [owner, publisher, verifier, challenger] = await ethers.getSigners();
+    const [owner, publisher, provider, verifier, challenger] = await ethers.getSigners();
     const c = await ethers.deployContract("VeriAudit");
     await c.setVerifier(verifier.address, true);
     await c.connect(publisher).registerModel(id, root, root, 1, { value: stake });
-    await c.submitRequest(rid, id, root, root);
+    await c.connect(publisher).setProvider(id, provider.address, true);
+    await c.connect(provider).submitRequest(rid, id, root, root);
     const { deadline } = await c.getRequest(rid);
-    const submit = (who = verifier, coverage = 1, env = 1) =>
-      c.connect(who).submitEvidence(rid, root, 3, [root, coverage, env, 3600, who.address]);
+
+    const scope = (overrides = {}) => ({
+      modelRoot: root, coverage: 1, env: 2, maxSkew: 3600,
+      verifier: verifier.address, ...overrides,
+    });
+    const signEvidence = async (s, kind = 2, digest = root, signer = verifier) => {
+      const h = await c.evidenceBindingHash(rid, digest, kind, s);
+      return signer.signMessage(ethers.getBytes(h));
+    };
+    const submit = async (who = verifier, coverage = 1, env = 2, kind = 2) => {
+      const s = scope({ coverage, env, verifier: who.address });
+      const signer = who === verifier ? verifier : challenger;
+      const sig = await signEvidence(s, kind, root, signer);
+      return c.connect(who).submitEvidence(rid, root, kind, s, sig);
+    };
+    const submitAudit = async (shift) => {
+      const h = await c.auditReportBindingHash(rid, reportDigest, 25, 100, shift);
+      const sig = await verifier.signMessage(ethers.getBytes(h));
+      return c.connect(verifier).submitAuditReport(rid, reportDigest, 25, 100, shift, sig);
+    };
     const challenge = () => c.connect(challenger).openDispute(rid, { value: stake });
-    return { c, publisher, challenger, deadline, submit, challenge, verifier, owner };
+    return { c, publisher, provider, verifier, challenger, deadline, scope,
+             submit, submitAudit, challenge };
   }
 
   it("撤销后不能覆盖原登记，历史请求仍可核验", async () => {
     const { c, publisher, submit } = await loadFixture(setup);
     await c.connect(publisher).revokeModel(id);
-    await expect(c.registerModel(id, rid, root, 2, { value: stake })).to.be.revertedWith("model exists");
+    await expect(c.registerModel(id, rid, root, 2, { value: stake }))
+      .to.be.revertedWith("model exists");
     await submit();
     await c.verifyRequest(rid);
     expect((await c.getModel(id)).publisher).to.equal(publisher.address);
@@ -38,12 +60,20 @@ describe("请求一致性与结算", function () {
     await c.verifyRequest(rid);
   });
 
-  for (const [coverage, env, reason] of [[9, 1, "invalid coverage"], [1, 8, "invalid environment"], [1, 0, "scope.env empty"]]) {
-    it(reason, async () => {
+  for (const [coverage, env, reason] of [
+    [9, 2, "invalid coverage"],
+    [2, 2, "coverage lacks forward"],
+    [1, 8, "kind/env mismatch"],
+    [1, 0, "kind/env mismatch"],
+  ]) {
+    it(`无效声明 ${coverage}/${env}: ${reason}（提交时即拒绝）`, async () => {
       const { c, submit, verifier } = await loadFixture(setup);
-      await submit(verifier, coverage, env);
-      expect(await c.checkScope(rid)).to.equal(reason);
-      await expect(c.verifyRequest(rid)).to.be.revertedWith(reason);
+      const s = { modelRoot: root, coverage, env, maxSkew: 3600, verifier: verifier.address };
+      const h = await c.evidenceBindingHash(rid, root, 2, s);
+      const sig = await verifier.signMessage(ethers.getBytes(h));
+      await expect(c.connect(verifier).submitEvidence(rid, root, 2, s, sig))
+        .to.be.revertedWith(reason);
+      expect(await c.checkScope(rid)).to.equal("no evidence");
     });
   }
 
@@ -84,24 +114,23 @@ describe("请求一致性与结算", function () {
 
   for (const fault of [true, false]) {
     it(fault ? "挑战者收回本金和罚没额" : "发布者收到误报质押", async () => {
-      const { c, publisher, challenger, challenge } = await loadFixture(setup);
+      const { c, publisher, challenger, challenge, submitAudit } = await loadFixture(setup);
+      if (fault) await submitAudit(true);
       await challenge();
       const slash = fault ? stake / 2n : 0n;
       await expect(c.resolveDispute(rid, fault)).to.changeEtherBalance(
         fault ? challenger : publisher, stake + slash);
       expect((await c.getModel(id)).stake).to.equal(stake - slash);
-      await expect(c.resolveDispute(rid, fault)).to.be.revertedWith("resolved");
+      await expect(c.resolveDispute(rid, fault)).to.be.revertedWith("not disputed");
     });
   }
 
-  it("不匹配的声明仅能在挑战期后标记拒绝", async () => {
-    const { c, submit, verifier, deadline } = await loadFixture(setup);
-    await submit(verifier, 2, 1);
-    await expect(c.rejectRequest(rid)).to.be.revertedWith("challenge pending");
-    await time.increaseTo(deadline + 1n);
-    await expect(c.rejectRequest(rid)).to.emit(c, "RequestRejected");
-    expect((await c.getRequest(rid)).status).to.equal(7);
-    expect((await c.getEvidence(rid)).exists).to.equal(true);
+  it("有 false 报告不得判有责；误报成立时发布者获赔", async () => {
+    const { c, publisher, submitAudit, challenge } = await loadFixture(setup);
+    await submitAudit(false);
+    await challenge();
+    await expect(c.resolveDispute(rid, true)).to.be.revertedWith("no fraud report");
+    await expect(c.resolveDispute(rid, false)).to.changeEtherBalance(publisher, stake);
   });
 
   it("按时提交有效证据后不能错误终结", async () => {

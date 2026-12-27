@@ -1,0 +1,4 @@
+# 仅真实模型（L2）与仿真测试需要；Stub/CI 不需要下载模型或 torch
+torch>=2.2
+transformers>=4.51
+huggingface_hub>=0.24
