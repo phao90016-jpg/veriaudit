@@ -19,6 +19,30 @@ v2 对选题的落地方式是把「审计层」做成可信的**证据登记、
 
 ---
 
+## React Web 工作台（主 UI）
+
+当前主 UI 是 `frontend/` + `backend/` 的 React/TypeScript 工作台，直接读写 v2.1 主协议：
+
+```powershell
+.\启动_Web.ps1
+# http://127.0.0.1:8787
+```
+
+- 本地链：`http://127.0.0.1:8545`（chainId 31337）
+- 后端/静态前端：`http://127.0.0.1:8787`
+- 角色：管理员/owner 仲裁者、模型发布者、授权服务商、验证者、挑战者、只读观察者
+- 页面：审计工作台、审计任务、模型中心、证据中心、联合核验、争议仲裁、实验分析、红队验收、审计浏览器、审计报告
+- 核心流程：模型发布者登记 v2.1 模型（root + manifestHash + 质押）→ 授权服务商提交请求 → 验证者提交 EIP-191 绑定的 ZK/TEE 执行证据 → 联合核验 → 行为审计报告独立锚定 → 争议与直接结算
+- 停止：`.\停止_Web.ps1`
+- 右上角 **演示**：一键运行 v2.1 的三个场景（正常推理 / 异常证据拦截 / 争议仲裁），每个场景真实上链并创建独立任务。
+- 详细 UI 说明见 [`docs/WEB_UI.md`](docs/WEB_UI.md)。
+- 定稿截图：`screenshots/v21-web/`（工作台、模型、证据、核验、争议、实验、红队、报告与一键演示）。
+- 原 Streamlit 工作台保留为备用：`启动_Streamlit.ps1`；当前主入口是 `启动.ps1`（同 `启动_Web.ps1`）。
+
+> React UI 严格区分：执行证据（ZK/TEE）可以使请求“声明匹配”；行为 MMD 报告只用于争议，不能单独使请求 Verified。v2.1 也没有拉取支付余额，裁决与退款在交易中直接转账。
+
+---
+
 ## 这是什么
 
 用户调用闭源大模型 API 时，只能看到 token 输出和账单，无法验证服务商实际运行的模型、精度、隐藏提示和推理预算。现实风险包括：
@@ -37,10 +61,10 @@ VeriAudit 把「谁在什么时候、用什么模型、对什么输入算出了�
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│ Streamlit 审计工作台：请求审计 / 模型与新请求 / 证据与核验 /   │
-│ 行为审计报告 / 争议处理 / 记录与导出                           │
+│ React Web 工作台：审计工作台 / 模型 / 请求 / 执行证据 /         │
+│ 行为审计报告 / 联合核验 / 争议 / 实验 / 红队 / 报告           │
 └──────────────────────────┬──────────────────────────────────┘
-                           │ web3.py
+                           │ Node/TypeScript API + ethers v6
 ┌──────────────────────────▼──────────────────────────────────┐
 │ 本地链（Hardhat，chainId 31337）  VeriAudit.sol（v2.1）       │
 │ 模型登记（唯一版本 ID、质押、provider 授权）                  │
@@ -116,6 +140,8 @@ v2 中 `maxSkew` 不再是提交者任意填的数字：默认协议上限 3600 
 | L1 端到端 Stub | 真实本地链 + 真实 HTTP 服务商 + 独立审计员 + 争议；9 个场景 | `npm run test:e2e` | Python（不含 torch） |
 | L2 真实模型 | Qwen3-0.6B 参考 vs Qwen2.5-0.5B-Instruct 掉包 / 隐藏提示 / int8 | `npm run test:e2e:real` | torch + 本地权重（不提交） |
 | 应用/统计 | E3 统计、AppTest 工作流（离线 + 专用本机节点） | `python -m unittest discover -s test`；`AUDIT_LOCAL_TEST=1 …` | Streamlit testing |
+| Web API | v2.1 模型/请求/执行证据/行为报告/争议/API 回归 | `npm run test:web-api` | 已启动的 Web 工作台 |
+| Web E2E | 11 个路由 + 浏览器主流程（登记→请求→出证→核验→行为报告） | `npm run test:web-e2e` | Playwright + Chrome |
 
 ### 真实服务商掉包怎么仿真
 
@@ -181,20 +207,20 @@ npx hardhat test
 python -m unittest discover -s sim/tests -v
 npm run test:e2e
 
-# 4) 启动审计工作台（自动编译、按需拉起 Hardhat、部署并打开 8501）
-python scripts/start.py
+# 4) 启动 React Web 工作台（自动构建、启动 8545 本地链、部署、启动 8787）
+.\启动_Web.ps1
 ```
 
-也可手动分终端运行：
+也可手动分终端运行（Web 工作台）：
 
 | 终端 | 命令 | 作用 |
 | --- | --- | --- |
-| A | `npm run node -- --hostname 127.0.0.1` | 本地链（内存状态，关闭即丢失） |
-| B | `npm run deploy` | 部署合约，导出 ABI、区块与代码哈希，授权本地验证者 |
-| B | `python experiments/seed_demo.py` | 可选：写入三条预设请求（含争议中样例） |
-| B | `python -m streamlit run app.py --server.address=127.0.0.1` | 启动审计工作台，打开 http://127.0.0.1:8501 |
+| A | `npm run node -- --hostname 127.0.0.1 --port 8545` | 本地链（内存状态，关闭即丢失） |
+| B | `npm run deploy` | 部署 v2.1 合约，导出 ABI、区块与代码哈希，授权本地验证者 |
+| B | `npm run build:web` | 构建 Node 后端与 React 前端 |
+| B | `npm run backend` | 启动 Node API，默认 8787 |
 
-> 本地工作台使用前五个 Hardhat 账户模拟五个角色；界面操作全部角色，仅限可信本机。更换合约需重新部署；节点重置后也需重新部署（工作台会检测代码/区块哈希不一致并提示 `npm run deploy`）。
+> Web 工作台使用前六个 Hardhat 账户模拟 owner/发布者/服务商/验证者/挑战者/观察者；仅限可信本机。`启动_Streamlit.ps1` 保留原 Streamlit 工作台（8501）作为备用。每次 Web 启动会重新部署合约并清理本地任务库。
 
 ### 可选：真实模型 L2
 
@@ -278,8 +304,12 @@ veriaudit/
 │   └── tests/                 仿真组件单测
 ├── docs/TEST_PLAN.md          威胁模型、测试流程、场景矩阵、基线、DoD
 ├── audit.py                   链上读模型：快照、事件、scope 解释
-├── app.py                     Streamlit 审计工作台
+├── app.py                     Streamlit 审计工作台（备用）
+├── frontend/                  React 19 + TypeScript + Vite Web 工作台
+├── backend/                   Node/TypeScript + Express + ethers + SQLite API
+├── web-tests/                 Web API / 浏览器主流程验收
 ├── scripts/
+│   ├── start-web.mjs / stop-web.mjs      Web 一键启动/停止
 │   ├── start.py / deploy.js / screenshot.js
 │   ├── run_e2e.js             启动本地链+部署+Python 验收
 │   └── run_baseline.js        旧合约红队基线复现（针对 0e35cdc）
@@ -304,7 +334,7 @@ veriaudit/
 6. **模型根的真实性依赖发布者填写**：界面默认是演示占位（文本摘要）；真实 L2 用模型文件清单哈希，但仍未验证 HuggingFace commit/发布者身份/可复现构建。
 7. **性能与公链成本未测**：E2 为本地 Hardhat；实际公链/L2 gas、证明生成时间（zkLLM/FlashProve 等）、数据可用性未纳入。
 8. **隐私/合规**：输入输出哈希可能被字典/关联攻击；链上证据的法律效力需结合身份、证据链与管辖判断；生产应使用链下存储/DA + 链上承诺。界面「声明匹配」依赖授权验证者，未对证明文件或实际执行过程做独立验证。
-9. **工作台账户模型**：本地节点前五个账户分别模拟五种角色，界面可操作全部角色，仅限可信本机演示。
+9. **工作台账户模型**：本地节点前六个账户分别模拟 owner/发布者/服务商/验证者/挑战者/观察者，界面可操作全部角色，仅限可信本机演示。
 
 ---
 

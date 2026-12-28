@@ -11,14 +11,30 @@
     "test:sim": "python -m unittest discover -s sim/tests -v",
     "test:workflow": "python -m unittest discover -s test -v",
     "test:e2e": "node scripts/run_e2e.js --mode stub",
-    "test:e2e:real": "node scripts/run_e2e.js --mode real"
+    "test:e2e:real": "node scripts/run_e2e.js --mode real",
+    "backend": "tsx backend/src/index.ts",
+    "build:backend": "tsc -p backend/tsconfig.json",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:web": "npm run build:backend && npm run build:frontend",
+    "start:web": "node scripts/start-web.mjs",
+    "stop:web": "node scripts/stop-web.mjs",
+    "test:web-api": "node web-tests/api-smoke.mjs",
+    "test:web-e2e": "node web-tests/e2e-smoke.mjs"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.5",
     "hardhat": "^2.22.0",
-    "solc": "0.8.20"
+    "solc": "0.8.20",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
   },
   "dependencies": {
+    "cors": "^2.8.5",
+    "ethers": "^6.13.4",
+    "express": "^4.21.2",
     "playwright-core": "^1.66.1"
   }
 }

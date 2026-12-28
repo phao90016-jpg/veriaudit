@@ -37,3 +37,13 @@ Thumbs.db
 
 # 本地产品文档和开发记录
 /mvp-docs/
+
+# Web UI 构建与运行数据
+frontend/dist/
+frontend/node_modules/
+backend/dist/
+backend/data/
+.runtime/
+*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
