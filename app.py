@@ -1,291 +1,426 @@
 # -*- coding: utf-8 -*-
-"""VeriAudit —— 可验证 AI 推理的区块链审计原型（Streamlit 界面）
+"""VeriAudit 双窗口聊天演示。
 
-启动：
-    streamlit run app.py
-依赖本地 Hardhat 节点与已部署的 VeriAudit 合约（见 README）。
+同一个 Streamlit 服务提供两个独立窗口：
+  * ?view=user     用户聊天窗口：AI 气泡 + 详细验证消息
+  * ?view=provider 服务商窗口：把下一轮路由切换到模型 A 或模型 B
+
+两个窗口通过 .workbench/state.json 共享路由与对话历史。密码学证明、公开复验、
+EIP-712 签名、链上确认、争议和罚没都由 scripts/workbench_action.js 执行。
 """
+
 import json
 import os
+import shutil
+import subprocess
+import sys
+import urllib.request
 from pathlib import Path
 
 import streamlit as st
-from web3 import Web3
 
 BASE = Path(__file__).resolve().parent
-RPC_URL = os.getenv("RPC_URL", "http://127.0.0.1:8545")
-
-STATUS_TEXT = {
-    0: "—",
-    1: "已提交",
-    2: "已验证",
-    3: "争议中",
-    4: "已裁决",
-    5: "已过期",
-}
-STATUS_ICON = {0: "⬜", 1: "🟡", 2: "🟢", 3: "🟠", 4: "🔵", 5: "⚫"}
-KIND_TEXT = {1: "ZK 证明", 2: "TEE 报告", 3: "行为检验"}
+STATE_PATH = BASE / ".workbench" / "state.json"
+META_PATH = BASE / "experiments" / "contract.json"
+RPC_URL = os.getenv("RPC_URL", "http://127.0.0.1:9545")
+RESULT_PREFIX = "VERIAUDIT_RESULT="
 
 
-@st.cache_resource
-def get_ctx():
-    abi = json.loads((BASE / "experiments" / "abi.json").read_text(encoding="utf-8"))
-    meta = json.loads((BASE / "experiments" / "contract.json").read_text(encoding="utf-8"))
-    w3 = Web3(Web3.HTTPProvider(RPC_URL))
-    contract = w3.eth.contract(
-        address=Web3.to_checksum_address(meta["address"]), abi=abi)
-    return w3, contract, meta["address"]
+def read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
 
 
-def k32(text: str) -> str:
-    return "0x" + Web3.keccak(text=text).hex()
+def rpc_block_number():
+    payload = json.dumps(
+        {"jsonrpc": "2.0", "method": "eth_blockNumber", "params": [], "id": 1}
+    ).encode("utf-8")
+    request = urllib.request.Request(
+        RPC_URL,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(request, timeout=3) as response:
+        return int(json.loads(response.read().decode("utf-8"))["result"], 16)
 
 
-def send(w3, fn, acct, value=0):
-    h = fn.transact({"from": acct, "value": value})
-    return w3.eth.wait_for_transaction_receipt(h)
+def short(value, left=18, right=8):
+    text = str(value)
+    if len(text) <= left + right + 1:
+        return text
+    return f"{text[:left]}…{text[-right:]}"
 
 
-def status_badge(s: int) -> str:
-    return f"{STATUS_ICON.get(s, '')} {STATUS_TEXT.get(s, str(s))}"
+def run_node_action(action, **payload):
+    node_env = os.environ.copy()
+    node_env["PYTHON"] = os.getenv("PYTHON") or sys.executable
+    node_env["VERIAUDIT_ACTION"] = json.dumps(
+        {"action": action, **payload}, ensure_ascii=False
+    )
+    node = shutil.which("node.exe") or shutil.which("node") or "node"
+    hardhat_cli = BASE / "node_modules" / "hardhat" / "internal" / "cli" / "bootstrap.js"
+    completed = subprocess.run(
+        [
+            node,
+            str(hardhat_cli),
+            "run",
+            "scripts/workbench_action.js",
+            "--network",
+            "localhost",
+        ],
+        cwd=BASE,
+        env=node_env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=300,
+        check=False,
+    )
+    result_line = next(
+        (
+            line[len(RESULT_PREFIX) :]
+            for line in reversed(completed.stdout.splitlines())
+            if line.startswith(RESULT_PREFIX)
+        ),
+        None,
+    )
+    if completed.returncode != 0 or result_line is None:
+        detail = (completed.stderr or completed.stdout or "Node 后端没有返回结果").strip()
+        raise RuntimeError(detail[-4000:])
+    return json.loads(result_line)
 
 
-# ============================================================
-st.set_page_config(page_title="VeriAudit · 可验证 AI 推理审计", layout="wide")
+def render_launcher():
+    st.markdown(
+        """
+        <style>
+        .launch-wrap {max-width: 860px; margin: 3rem auto;}
+        .launch-title {font-size: 2.2rem; font-weight: 700; margin-bottom: .4rem;}
+        .launch-sub {color: #667085; margin-bottom: 2rem;}
+        .launch-card {
+            border: 1px solid #d0d5dd; border-radius: 14px; padding: 1.5rem;
+            min-height: 190px; background: #ffffff;
+        }
+        .launch-card h3 {margin-top: 0;}
+        .launch-card a {font-weight: 650; text-decoration: none;}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="launch-wrap">', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="launch-title">VeriAudit 双窗口演示</div>'
+        '<div class="launch-sub">打开两个浏览器窗口：用户负责对话，服务商负责替换模型路由。</div>',
+        unsafe_allow_html=True,
+    )
+    user_col, provider_col = st.columns(2)
+    with user_col:
+        st.markdown(
+            """
+            <div class="launch-card">
+              <h3>用户窗口</h3>
+              <p>与真实 Qwen3-0.6B 聊天。每条回答下方都会出现局部张量 ZK 验证消息。</p>
+              <a href="?view=user" target="_blank">打开用户窗口 ↗</a>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with provider_col:
+        st.markdown(
+            """
+            <div class="launch-card">
+              <h3>服务商窗口</h3>
+              <p>选择下一轮实际执行路由。可把真实 Qwen3-0.6B 替换成替身路由。</p>
+              <a href="?view=provider" target="_blank">打开服务商窗口 ↗</a>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    st.write("")
+    st.caption("请分别点击一次，浏览器会打开两个独立标签页。")
+    st.markdown("</div>", unsafe_allow_html=True)
 
-w3, c, addr = get_ctx()
-acct = w3.eth.accounts[0]
 
-st.title("VeriAudit")
-st.caption("可验证 AI 推理的区块链审计原型 · 模型登记 / 请求留痕 / 证据核验 / 争议仲裁")
+def render_sidebar(role, state, rpc_ready, meta):
+    with st.sidebar:
+        st.header("演示环境")
+        st.markdown(f"**当前窗口：{'用户' if role == 'user' else '服务商'}**")
+        if rpc_ready:
+            st.metric("区块高度", rpc_block_number())
+        else:
+            st.error("Hardhat 本地链未启动")
+            st.code("npm run node", language="powershell")
 
-# ---------------- 侧栏：链状态 ----------------
-with st.sidebar:
-    st.header("链状态")
-    st.metric("区块高度", w3.eth.block_number)
-    st.write("合约地址")
-    st.code(addr, language=None)
-    st.write("默认账户")
-    st.code(acct, language=None)
-    st.divider()
-    st.caption("流程：登记模型 → 提交请求 → 提交证据 → 核验 → 争议")
+        if meta:
+            st.write("合约地址")
+            st.code(short(meta["address"], 24, 12), language=None)
+        else:
+            st.warning("尚未部署合约")
+            st.code("npm run deploy", language="powershell")
 
-    if st.button("▶ 一键演示完整流程", use_container_width=True):
-        try:
-            model_id = k32("qwen3-0.6b-v1")
-            root = k32("weights-root-qwen3-0.6b")
-            manifest = k32("manifest-v1")
+        st.divider()
+        if st.button(
+            "① 载入 Qwen3-0.6B 并登记局部承诺",
+            type="primary",
+            use_container_width=True,
+            disabled=not rpc_ready or not meta,
+        ):
+            with st.spinner("登记模型承诺与服务商质押…"):
+                try:
+                    response = run_node_action("setup")
+                    st.success("两个模型已就绪")
+                    st.rerun()
+                except Exception as exc:
+                    st.error("初始化失败")
+                    st.code(str(exc))
 
-            m = c.functions.getModel(model_id).call()
-            if not m[5]:
-                r = send(w3, c.functions.registerModel(model_id, root, manifest, 1),
-                         acct, value=w3.to_wei(0.01, "ether"))
-                st.sidebar.success(f"模型已登记 · gas {r.gasUsed}")
+        if state:
+            st.caption(f"共享路由文件已更新：{state.get('updatedAt', '—')}")
+        st.caption("聊天由真实 Qwen3-0.6B 生成；ZK 只证明第 0 层 gate_proj 的 8×8 权重切片。")
 
-            rid = k32("demo-request-001")
-            if c.functions.getRequest(rid).call()[6] == 0:
-                send(w3, c.functions.submitRequest(
-                    rid, model_id, k32("input-demo"), k32("output-demo")), acct)
 
-            ev = c.functions.getEvidence(rid).call()
-            if not ev[5]:
-                scope = (root, 1, 1, 3600, acct)
-                send(w3, c.functions.submitEvidence(
-                    rid, k32("evidence-demo"), 3, scope), acct)
+def verification_card(result):
+    valid = result["verification"]["valid"]
+    chain = result["chain"]
+    scope = result["scope"]
+    promised = result["promised"]
+    actual = result["actual"]
+    proof = result["proof"]
 
-            r = send(w3, c.functions.verifyRequest(rid), acct)
-            st.sidebar.success(f"核验通过 · gas {r.gasUsed}")
-            st.session_state["rid"] = rid
-        except Exception as e:
-            st.sidebar.error(f"演示失败：{e}")
+    with st.container(border=True):
+        st.markdown("#### 验证消息")
+        if valid:
+            st.success(
+                "✅ **局部 ZK 证明通过** · 实际 hidden 与 Qwen3-0.6B gate_proj 8×8 权重切片一致。"
+            )
+        else:
+            st.error(
+                "❌ **局部 ZK 证明失败** · 服务商切换了替换路由，未使用承诺的 Qwen 权重切片。"
+            )
+            st.markdown(f"**公开验证器原因：** `{result['verification']['reason']}`")
 
-# ---------------- 主区 ----------------
-tab1, tab2, tab3, tab4, tab5 = st.tabs(
-    ["① 模型登记", "② 请求与证据", "③ 核验", "④ 争议", "⑤ 审计查询"])
+        col1, col2, col3, col4 = st.columns(4)
+        col1.metric("订单承诺", promised["label"])
+        col2.metric("实际模型", actual["label"])
+        col3.metric("证明大小", f"{proof['sizeBytes']} B")
+        col4.metric("链上状态", chain["finalStatusText"])
 
-# ============ ① 模型登记 ============
-with tab1:
-    st.subheader("模型登记")
-    st.caption("发布者把模型根与清单哈希写进链上，并质押保证金。")
-    col1, col2 = st.columns(2)
-    with col1:
-        model_name = st.text_input("模型标识", "qwen3-0.6b-v1", key="m_name")
-        version = st.number_input("版本号", min_value=1, value=1, key="m_ver")
-    with col2:
-        stake = st.number_input("质押 (ETH)", min_value=0.01, value=0.01,
-                                step=0.01, key="m_stake")
-        st.caption("模型根 = keccak('weights-root-' + 模型标识)")
+        if not valid:
+            st.markdown("**承诺模型说明**")
+            st.info(result["expectedAssistantMessage"]["text"])
 
-    model_id = k32(model_name)
-    root = k32(f"weights-root-{model_name}")
-    manifest = k32(f"manifest-{model_name}")
+        with st.expander("查看完整验证详情", expanded=False):
+            st.write("**请求与截断**")
+            user_message = result["userMessage"]
+            st.code(
+                f"原始 token 数 : {user_message['originalTokenCount']}\n"
+                f"使用 token 数 : {user_message['usedTokenCount']} / {user_message['tokenLimit']}\n"
+                f"是否截断      : {user_message['truncated']}\n"
+                f"提示类别      : {user_message['category']}",
+                language=None,
+            )
+            st.write("**Scope**")
+            st.code(
+                f"modelRoot : {scope['modelRoot']}\n"
+                f"coverage  : {scope['coverage']} (确定性前向计算)\n"
+                f"env       : {scope['env']} (ZK)\n"
+                f"maxSkew   : {scope['maxSkew']} 秒\n"
+                f"verifier  : {scope['verifier']}",
+                language=None,
+            )
+            proof_scope = result.get("proofScope")
+            if proof_scope:
+                st.write("**本次零知识证明范围**")
+                st.warning(
+                    f"{proof_scope['model']} · `{proof_scope['tensor']}` "
+                    f"的行 {proof_scope['slice']['rows']}、列 {proof_scope['slice']['cols']}。\n\n"
+                    f"命题：{proof_scope['statement']}。\n\n"
+                    f"量化：权重缩放 {proof_scope['quantization']['weightScale']}，"
+                    f"激活缩放 {proof_scope['quantization']['inputScale']}。\n\n"
+                    f"不证明：{proof_scope['doesNotProve']}。"
+                )
+            qwen_runtime = result.get("qwenRuntime")
+            if qwen_runtime:
+                st.write("**真实 Qwen 推理记录**")
+                st.code(
+                    f"device                : {qwen_runtime['device']}\n"
+                    f"elapsed               : {qwen_runtime['elapsedSeconds']} s\n"
+                    f"generated token count : {qwen_runtime['generatedTokenCount']}",
+                    language=None,
+                )
+            st.write("**密码学与链上位置**")
+            st.code(
+                f"requestId    : {chain['requestId']}\n"
+                f"proofDigest  : {chain['evidenceDigest']}\n"
+                f"statement    : {result['proof']['statementHash']}\n"
+                f"proofURI     : {proof['uri']}",
+                language=None,
+            )
+            if not valid:
+                st.write("**服务商质押结算**")
+                st.code(
+                    f"争议前 : {chain['providerStakeBefore']} ETH\n"
+                    f"裁决后 : {chain['providerStakeAfter']} ETH",
+                    language=None,
+                )
 
-    if st.button("登记模型", key="btn_reg"):
-        try:
-            r = send(w3, c.functions.registerModel(model_id, root, manifest, int(version)),
-                     acct, value=w3.to_wei(stake, "ether"))
-            st.success(f"登记成功 · 交易 {r.transactionHash.hex()[:18]}… · gas {r.gasUsed}")
-            st.session_state.setdefault("models", []).append(model_name)
-        except Exception as e:
-            st.error(f"登记失败：{e}")
+        with st.expander("查看证明流水线", expanded=False):
+            for index, step in enumerate(result["steps"], start=1):
+                icon = {"pass": "✅", "fail": "❌", "warn": "⚠️"}.get(
+                    step.get("status"), "•"
+                )
+                st.markdown(f"**{index}. {step['title']}** · {icon}")
+                st.caption(step.get("detail", ""))
+                if step.get("tx"):
+                    st.code(
+                        f"tx  {step['tx']['hash']}\ngas {step['tx']['gas']}",
+                        language=None,
+                    )
 
-    st.divider()
-    st.subheader("当前模型")
-    m = c.functions.getModel(model_id).call()
-    cols = st.columns(4)
-    cols[0].metric("状态", "激活" if m[5] else "未登记")
-    cols[1].metric("版本", m[6])
-    cols[2].metric("质押 (ETH)", round(w3.from_wei(m[4], "ether"), 4))
-    cols[3].metric("登记时间", m[3] if m[3] else "—")  # 区块时间戳（秒）
-    st.code(f"modelId  : {model_id}\nroot     : {m[0].hex()}\nmanifest : {m[1].hex()}", language=None)
 
-# ============ ② 请求与证据 ============
-with tab2:
-    st.subheader("请求留痕")
-    col1, col2 = st.columns(2)
-    with col1:
-        req_name = st.text_input("请求标识", "request-001", key="r_name")
-        in_text = st.text_input("输入摘要", "input-demo", key="r_in")
-    with col2:
-        model_name2 = st.text_input("所属模型", "qwen3-0.6b-v1", key="r_model")
-        out_text = st.text_input("输出摘要", "output-demo", key="r_out")
+def render_user_window(state, rpc_ready, meta):
+    render_sidebar("user", state, rpc_ready, meta)
+    st.title("用户窗口 · VeriAudit Chat")
+    st.caption(
+        "正常输入问题。每条 AI 回答下方都会附带局部张量 ZK 消息；"
+        "该证明不覆盖完整聊天回复。"
+    )
 
-    rid = k32(req_name)
-    if st.button("提交请求", key="btn_req"):
-        try:
-            r = send(w3, c.functions.submitRequest(
-                rid, k32(model_name2), k32(in_text), k32(out_text)), acct)
-            st.success(f"请求已上链 · gas {r.gasUsed} · {rid[:18]}…")
-            st.session_state["rid"] = rid
-        except Exception as e:
-            st.error(f"提交失败：{e}")
+    if not state:
+        st.info("等待服务商窗口完成模型初始化。初始化后本窗口即可聊天。")
+        return
 
-    st.divider()
-    st.subheader("证据提交（含声明域 Scope）")
-    st.caption("声明域决定这份证据能证明什么——模型根、覆盖范围、执行环境、时间偏差。")
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        ev_name = st.text_input("对应请求标识", "request-001", key="e_req")
-        ev_digest = st.text_input("证据摘要", "evidence-demo", key="e_digest")
-    with col2:
-        kind = st.selectbox("证据类型", [1, 2, 3],
-                            format_func=lambda x: KIND_TEXT[x], key="e_kind")
-        coverage = st.multiselect("覆盖范围", ["前向", "采样", "工具调用"],
-                                  default=["前向"], key="e_cov")
-    with col3:
-        env = st.multiselect("执行环境", ["原生", "TEE", "ZK"],
-                             default=["原生"], key="e_env")
-        max_skew = st.number_input("最大时间偏差 (秒)", min_value=1, value=3600,
-                                   key="e_skew")
+    runs = list(reversed(state.get("runs", [])))
+    if not runs:
+        with st.chat_message("assistant", avatar="🤖"):
+            st.write("你好，这里连接的是已登记的 Qwen3-0.6B 路由。请开始提问。")
 
-    cov_bits = {"前向": 1, "采样": 2, "工具调用": 4}
-    env_bits = {"原生": 1, "TEE": 2, "ZK": 4}
-    cov_mask = sum(cov_bits[x] for x in coverage)
-    env_mask = sum(env_bits[x] for x in env)
+    for run in runs:
+        user_message = run["userMessage"]
+        with st.chat_message("user"):
+            st.write(user_message["original"])
+            caption = (
+                f"{user_message['originalTokenCount']} token，"
+                f"已截断为前 {user_message['usedTokenCount']} token"
+                if user_message["truncated"]
+                else f"{user_message['originalTokenCount']} token"
+            )
+            st.caption(caption)
+        with st.chat_message("assistant", avatar="🤖"):
+            st.write(run["assistantMessage"]["text"])
+            verification_card(run)
 
-    if st.button("提交证据", key="btn_ev"):
-        try:
-            scope = (k32(f"weights-root-{model_name2}"), cov_mask, env_mask,
-                     int(max_skew), acct)
-            r = send(w3, c.functions.submitEvidence(
-                k32(ev_name), k32(ev_digest), int(kind), scope), acct)
-            st.success(f"证据已提交 · gas {r.gasUsed}")
-        except Exception as e:
-            st.error(f"提交失败：{e}")
-
-# ============ ③ 核验 ============
-with tab3:
-    st.subheader("声明域核验")
-    st.caption("检查证据的 modelRoot / coverage / env / maxSkew 是否与请求一致。")
-    q = st.text_input("要核验的请求标识", "request-001", key="v_req")
-    qid = k32(q)
-    r = c.functions.getRequest(qid).call()
-    st.write(f"当前状态：{status_badge(r[6])}")
-
-    if st.button("执行核验", key="btn_verify"):
-        try:
-            rec = send(w3, c.functions.verifyRequest(qid), acct)
-            st.success(f"核验通过 · gas {rec.gasUsed}")
-        except Exception as e:
-            st.error(f"核验被拒：{e}")
-
-    st.divider()
-    st.subheader("请求详情")
-    st.code(
-        f"modelId    : {r[0].hex()}\n"
-        f"inputHash  : {r[1].hex()}\n"
-        f"outputHash : {r[2].hex()}\n"
-        f"provider   : {r[3]}\n"
-        f"deadline   : {r[5]}\n"
-        f"status     : {STATUS_TEXT.get(r[6], r[6])}\n"
-        f"evidence   : {r[7].hex()}",
-        language=None)
-
-# ============ ④ 争议 ============
-with tab4:
-    st.subheader("争议仲裁")
-    col1, col2 = st.columns(2)
-    with col1:
-        d_req = st.text_input("争议请求标识", "request-002", key="d_req")
-        d_stake = st.number_input("挑战质押 (ETH)", min_value=0.01, value=0.01,
-                                  step=0.01, key="d_stake")
-        if st.button("发起挑战", key="btn_dispute"):
+    prompt = st.chat_input(
+        "输入消息，超过 100 token 的部分会直接截断…",
+        key="user_chat_input",
+    )
+    if prompt:
+        with st.spinner("服务商生成回答、证明，第三方正在复验并写入链上…"):
             try:
-                rec = send(w3, c.functions.openDispute(k32(d_req)), acct,
-                           value=w3.to_wei(d_stake, "ether"))
-                st.success(f"挑战已发起 · gas {rec.gasUsed}")
-            except Exception as e:
-                st.error(f"发起失败：{e}")
-    with col2:
-        fault = st.checkbox("裁定服务商有责", value=True, key="d_fault")
-        if st.button("仲裁裁决", key="btn_resolve"):
+                run_node_action("chat", message=prompt)
+                st.rerun()
+            except Exception as exc:
+                st.error("发送失败")
+                st.code(str(exc))
+
+
+def render_provider_window(state, rpc_ready, meta):
+    render_sidebar("provider", state, rpc_ready, meta)
+    st.title("服务商窗口 · 模型路由")
+    st.caption("用户订单固定承诺 Qwen3-0.6B 的局部权重承诺。这里控制下一轮实际执行路由。")
+
+    if not state:
+        st.info("先点击左侧“载入并登记模型 A / B”。")
+        return
+
+    current = state.get("route", "A")
+    if current == "A":
+        st.success("当前路由：模型 A · 真实 Qwen3-0.6B")
+    else:
+        st.error("当前路由：模型 B · 下一轮将替换真实 Qwen 路由")
+
+    choose = st.radio(
+        "选择下一轮实际执行模型",
+        options=["A", "B"],
+        index=0 if current == "A" else 1,
+        horizontal=True,
+        format_func=lambda key: (
+            "模型 A · 真实 Qwen3-0.6B" if key == "A" else "模型 B · 替换路由"
+        ),
+        key=f"provider_route_choice_{current}",
+    )
+    expected = (
+        "用户会收到真实 Qwen3-0.6B 的回答；局部张量 ZK 证明应通过。"
+        if choose == "A"
+        else "用户会收到模型 B 的回答，但订单仍承诺 A。验证消息会显示失败并进入争议。"
+    )
+    st.info(expected)
+
+    if st.button(
+        "应用下一轮模型路由",
+        type="primary",
+        disabled=choose == current,
+        use_container_width=True,
+    ):
+        with st.spinner("更新服务商路由…"):
             try:
-                rec = send(w3, c.functions.resolveDispute(k32(d_req), fault), acct)
-                st.success(f"裁决完成 · gas {rec.gasUsed}")
-            except Exception as e:
-                st.error(f"裁决失败：{e}")
+                run_node_action("set_route", route=choose)
+                st.rerun()
+            except Exception as exc:
+                st.error("路由替换失败")
+                st.code(str(exc))
 
     st.divider()
-    d = c.functions.getDispute(k32(d_req)).call()
-    if d[0] != "0x" + "0" * 40:
-        st.code(
-            f"challenger   : {d[0]}\nstake        : {w3.from_wei(d[1], 'ether')} ETH\n"
-            f"deadline     : {d[3]}\nresolved     : {d[4]}\nproviderFault: {d[5]}",
-            language=None)
+    st.subheader("已载入的两个模型")
+    for key in ["A", "B"]:
+        model = state["models"][key]
+        with st.container(border=True):
+            title = (
+                f"### 模型 {key} · {'当前路由' if key == current else '备用路由'}"
+            )
+            st.markdown(title)
+            st.write(model["description"])
+            st.code(
+                f"modelId   : {short(model['modelId'])}\n"
+                f"modelRoot : {short(model['root'])}\n"
+                f"公开文件  : {short(model['artifactURI'], 30, 24)}",
+                language=None,
+            )
 
-# ============ ⑤ 审计查询 ============
-with tab5:
-    st.subheader("审计查询")
-    st.caption("输入请求标识，查看链上记录与证据状态。")
-    q = st.text_input("请求标识", "request-001", key="q_req")
-    qid = k32(q)
+    if state.get("runs"):
+        st.divider()
+        st.subheader("最近服务记录")
+        for run in state["runs"][:8]:
+            status = "通过" if run["verification"]["valid"] else "失败"
+            st.write(
+                f"- 实际模型 {run['actual']['key']} · 验证{status} · "
+                f"{run['chain']['finalStatusText']} · `{short(run['chain']['requestId'])}`"
+            )
 
-    r = c.functions.getRequest(qid).call()
-    ev = c.functions.getEvidence(qid).call()
-    d = c.functions.getDispute(qid).call()
 
-    cols = st.columns(4)
-    cols[0].metric("请求状态", STATUS_TEXT.get(r[6], "—"))
-    cols[1].metric("证据类型", KIND_TEXT.get(ev[1], "—"))
-    cols[2].metric("证据存在", "是" if ev[5] else "否")
-    cols[3].metric("争议", "有" if d[0] != "0x" + "0" * 40 else "无")
+st.set_page_config(page_title="VeriAudit 双窗口演示", layout="wide")
+view = st.query_params.get("view", "")
+if view not in ("user", "provider"):
+    render_launcher()
+    st.stop()
 
-    st.write("**证据声明域**")
-    st.code(
-        f"modelRoot : {ev[2][0].hex()}\n"
-        f"coverage  : {ev[2][1]}  (1=前向 2=采样 4=工具)\n"
-        f"env       : {ev[2][2]}  (1=原生 2=TEE 4=ZK)\n"
-        f"maxSkew   : {ev[2][3]} 秒\n"
-        f"verifier  : {ev[2][4]}",
-        language=None)
+state = read_json(STATE_PATH)
+if not state or state.get("version") != 4:
+    # 旧的工作台数值演示状态与新聊天结构不兼容，等待重新初始化覆盖。
+    state = None
+meta = read_json(META_PATH)
+try:
+    rpc_block_number()
+    rpc_ready = True
+except Exception:
+    rpc_ready = False
 
-    st.write("**请求记录**")
-    st.code(
-        f"modelId    : {r[0].hex()}\n"
-        f"inputHash  : {r[1].hex()}\n"
-        f"outputHash : {r[2].hex()}\n"
-        f"provider   : {r[3]}\n"
-        f"submitted  : {r[4]}\n"
-        f"deadline   : {r[5]}\n"
-        f"status     : {STATUS_TEXT.get(r[6], r[6])}",
-        language=None)
+if view == "user":
+    render_user_window(state, rpc_ready, meta)
+else:
+    render_provider_window(state, rpc_ready, meta)

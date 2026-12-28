@@ -1,239 +1,274 @@
-# VeriAudit
+# VeriAudit v2
 
-> 可验证 AI 推理的区块链审计原型 —— 如何证明服务商没有调包你的模型
+> 可验证 AI 推理的最小可信闭环与公开验证原型
+> 《区块链导论》专题研究
 
-**课程**：《区块链导论》专题研究  
-**内容**：调研综述（30+ 页）+ 原型系统 + 实验数据
+## 当前实现边界
 
----
+VeriAudit v2 已经打通一条真实的端到端流程：
 
-## 这是什么
+1. 发布者登记不可覆盖的模型版本，版本标识绑定密码学模型承诺和验证密钥摘要；
+2. 用户提交请求，绑定模型、输入摘要、推理配置和 nonce；
+3. 指定服务商运行推理，提交输出摘要、证明摘要、公开命题摘要和证明文件位置；
+4. 公开验证器只使用模型公开承诺、公开实例和证明完成复验；
+5. 白名单验证者对复验结论做 EIP-712 签名，合约绑定请求、模型、输出、证据和 Scope；
+6. 挑战期、争议期和服务商质押共同完成确认、争议与罚没。
 
-用户调用闭源大模型 API 时，只能看到 token 输出和账单，无法验证服务商实际运行的模型、精度、隐藏提示和推理预算。
+密码学内核是 `secp256k1` 上**针对有限域线性推理**的真实 NIZK 证明。它不是完整
+zkLLM：尚未实现 Transformer 多层推理、MLE、Sumcheck、非线性层证明、采样证明和
+中间激活隐私。这里明确把它定位为可验证推理的最小证明内核，而不是 GPT 级实现。
 
-VeriAudit 把「谁在什么时候用了什么模型、算出了什么」记录上链，并用**声明域 Scope** 保证证据能和请求对得上。
+## 已实现的最小可信闭环
 
-**核心论点：哈希只能证明「文件没变」，证明不了「这次算的是它」。**
+### 1. 用户、服务商、发布者分离
 
----
+| 角色 | 职责 |
+|---|---|
+| 发布者 | 登记模型承诺、清单和证明系统；不得覆盖旧版本 |
+| 用户 | 发起请求，指定模型版本、输入、配置、nonce 和服务商 |
+| 服务商 | 必须缴纳服务商质押；提交输出摘要和证明摘要 |
+| 验证者 | 运行公开验证器，对复验结论签名 |
+| 仲裁者 | 争议期结束后裁决，并结算挑战者与服务商质押 |
 
-## 三层防线
+旧版由服务商同时填写输入和输出，无法证明用户确实下过这一单。新版由用户发起
+请求，服务商只能响应分配给自己的请求。
 
-| 层 | 回答什么 | 手段 |
-|---|---|---|
-| 静态层 | 文件是不是它 | 权重哈希 + 链上模型注册表 |
-| 执行层 | 这次算的是不是它 | zkML、opML、TEE 远程证明 |
-| 行为层 | 输出像不像它 | 输出分布检验（MMD）、模型指纹 |
+### 2. 不可覆盖的模型绑定
 
-本项目做的是**审计层**：不参与计算本身，只负责登记、留痕、核验和裁决。
+`deriveModelId` 把以下字段放进同一个链上绑定：
 
----
+- `chainId` 与合约地址；
+- 发布者地址；
+- `modelRoot`；
+- 模型清单摘要；
+- 证明系统标识；
+- 验证密钥摘要；
+- 模型版本。
 
-## 核心设计：声明域 Scope
+相同 `modelId` 不能再次登记。仅修改一个哈希再复用旧模型名称的做法不再可行。
 
-一份证据要能和某次请求「拼在一起」，必须同时满足：
+### 3. 请求、输出与 nonce 绑定
 
-```solidity
-struct Scope {
-    bytes32 modelRoot;   // 对应哪个模型版本
-    uint8   coverage;    // 1=前向 2=采样 4=工具调用
-    uint8   env;         // 1=原生 2=TEE 4=ZK
-    uint64  maxSkew;     // 证据与请求的最大时间偏差（秒）
-    address verifier;    // 谁出的证据
-}
+请求标识由用户、服务商、模型、输入、推理配置和 nonce 共同派生。证明的公开命题
+继续包含同一个请求标识、模型标识、nonce、配置和模型承诺。替换其中任意字段都会
+使旧证明失效。
+
+### 4. 真正的证明文件与公开复验
+
+服务商提交的是由 `zk/linearProof.js` 生成的证明摘要，证明文件位置写入链上。
+任何人都可以取得模型公开承诺和证明文件，独立调用：
+
+```js
+const result = verifyInferenceProof(publicModel, artifact, expectedContext);
 ```
 
-`verifyRequest` 做四项检查：模型根一致、覆盖含前向、环境非空、时间偏差不超限。任一项不满足，核验就不通过。
+验证成功输出 `valid: true`，验证失败给出具体原因。验证不需要权重、盲因子、
+服务商账号或区块链。
 
----
+合约不直接在 EVM 内重算该证明。最小可信闭环由白名单验证者运行公开验证器，再用
+EIP-712 对结果签名。该设计减少了链上成本，但明确增加了“必须信任验证者白名单”
+这一假设；不是“合约已经直接验证密码学证明”。
 
-## 架构
+### 5. Scope 真正参与验证结论
 
-```
-┌──────────────────────────────────────────────┐
-│  Streamlit 界面（模型登记 / 请求与证据 / 核验 / 争议 / 审计查询） │
-└──────────────────────┬───────────────────────┘
-                       │ web3.py
-┌──────────────────────▼───────────────────────┐
-│  本地链（Hardhat node，chainId 31337）          │
-│  VeriAudit.sol                                 │
-│  ModelRegistry / RequestLog /                  │
-│  EvidenceStore / Dispute                       │
-└──────────────────────┬───────────────────────┘
-                       │
-        ┌──────────────┴──────────────┐
-        ▼                             ▼
-  实验脚本（Python）              Qwen3-0.6B
-  E1–E5 + 画图                   MMD 行为检验
-```
+`Scope` 继续回答证据属于哪次计算：
 
----
+- `modelRoot` 必须等于登记模型根；
+- `coverage` 固定为确定性前向计算，不能虚报采样或工具调用；
+- `env` 固定为 ZK；
+- `maxSkew` 限制从请求到验证结论的最大时间偏差；
+- `verifier` 必须与 EIP-712 签名恢复出的白名单验证者一致。
 
-## 快速开始
+Scope 任何一个字段不符，合约都不会接受签名。
 
-### 前置
+### 6. 争议结算针对真正的服务商
 
-- Node.js 18+
-- Python 3.10+
-- npm
+- 争议只能在挑战期内发起；
+- 仲裁必须等待争议期结束；
+- 仲裁者由显式白名单控制，不再只有隐含的 owner 可以直接改状态；
+- 服务商自己必须质押，证明被裁定无效时罚没服务商质押，不挪用模型发布者质押；
+- 挑战失败时，挑战者质押赔付给服务商。
 
-### 1. 安装依赖
+## 零知识推理内核
 
-```bash
-npm install --include=dev
+实现文件：[`zk/linearProof.js`](zk/linearProof.js)
+
+### 证明关系
+
+模型对公开输入计算有限域线性推理：
+
+\[
+y=Wx \pmod n
+\]
+
+权重 \(W\) 是秘密见证。每个权重使用独立盲因子承诺：
+
+\[
+C_{j,i}=r_{j,i}G+W_{j,i}H
+\]
+
+其中 `G` 是 secp256k1 生成元，`H` 由公开标签通过 try-and-increment 派生。
+承诺对权重完全隐藏，并在离散对数困难假设下绑定权重。
+
+### 挑战、应答与验证
+
+1. 证明者和验证者共享不可变的模型承诺、公开输入、公开输出、请求标识和 nonce；
+2. Fiat-Shamir 对公开命题和承诺做哈希，为每个输出行派生随机系数 \(\rho_j\)；
+3. 所有行被组合成一个 secp256k1 点：
+
+   \[
+   P=\prod C_{j,i}^{\rho_j x_i}-H^{\sum \rho_j y_j}
+   \]
+
+4. 正确计算时 \(P=RG\)，证明者知道标量 \(R\)；
+5. 证明者生成 Schnorr 形式的非交互应答，证明自己知道该离散对数，但不公开
+   \(R\)、权重或盲因子；
+6. 验证者重新计算挑战并检查群方程，只返回有效或无效。
+
+权重承诺固定后可以重复用于多次请求，因为 Schnorr 应答不公开线性组合后的盲因子。
+模型承诺本身不包含权重或盲因子。
+
+该内核提供：
+
+- **公开可验证性**：只依赖模型承诺、公开实例和证明；
+- **可靠性**：错误输出除非能破坏承诺绑定或离散对数困难性，否则不能通过；
+- **权重零知识**：公开材料和证明不包含权重与盲因子；
+- **实例绑定**：模型、输入、输出、配置、nonce、请求和合约共同进入命题。
+
+## 运行
+
+### 安装
+
+```powershell
+npm ci
 pip install -r requirements.txt
 ```
 
-### 2. 编译与测试
+### 证明内核测试
 
-```bash
-npx hardhat compile
-npx hardhat test
+```powershell
+npm run test:proof
 ```
 
-18 个测试全部通过（登记 / 留痕 / 证据 / 批量 / 超时 / 争议）。
+该命令不依赖 Hardhat 网络，直接运行 Node 密码学测试。
 
-### 3. 启动本地链
+### 合约测试
 
-```bash
-npx hardhat node
+```powershell
+npm test
 ```
 
-保持运行。
+### 完整闭环演示
 
-### 4. 部署合约
-
-另开一个终端：
-
-```bash
-npx hardhat run scripts/deploy.js --network localhost
+```powershell
+npm run demo:zk
 ```
 
-会打印合约地址，并生成 `experiments/abi.json`。
+脚本会真实生成并验证证明，再完成模型登记、用户请求、服务商响应、EIP-712
+验证签名、链上确认和挑战期后的最终状态。
 
-### 5. 造演示数据
+### 用户 / 服务商双窗口聊天
 
-```bash
-# PowerShell
-$env:RPC_URL="http://127.0.0.1:8545"
-$env:CONTRACT_ADDRESS="0x5FbDB2315678afecb367f032d93F642f64180aa3"
-cd experiments
-python seed_demo.py
+先下载真实模型：
+
+```powershell
+npm run model:download
 ```
 
-### 6. 启动界面
+模型会保存在 `models/Qwen3-0.6B`，约 1.4GB。聊天由真实 Qwen3-0.6B 在
+RTX 4080 上生成，不再是固定文本策略。
 
-```bash
-cd ..
+### 一键启动与停止
+
+双击项目根目录的 `一键启动.cmd`。脚本会自动：
+
+1. 启动并等待 9545 的 Hardhat 节点；
+2. 编译并部署合约；
+3. 启动 8501 的 Streamlit；
+4. 打开用户窗口和服务商窗口。
+
+运行日志保存在 `.run`。双击 `停止演示.cmd` 会结束 9545 和 8501 的整个进程树，
+不需要在 Streamlit 窗口里反复按 `Ctrl+C`。
+
+以下为手动启动方式：
+
+终端一：
+
+```powershell
+npm run node
+```
+
+本项目默认监听 `127.0.0.1:9545`。Windows 的 8545 可能落在系统 TCP 保留区间，
+直接使用会报 `EACCES`。
+
+终端二：
+
+```powershell
+npm run deploy
 streamlit run app.py
 ```
 
-打开 http://localhost:8501。
+首页分别点击“用户窗口”和“服务商窗口”，会在两个独立标签页打开：
 
-> Windows 可以直接运行 `.\启动.ps1`，脚本会自动完成上面几步。
+- **用户窗口**：类似普通聊天，输入消息后看到 AI 气泡。每条回答下面紧接一份
+  详细验证消息，包含通过/失败原因、实际模型、Chain 状态、证明大小、Scope、交易
+  哈希和证明流水线。
+- **服务商窗口**：选择下一轮实际执行模型 A（真实 Qwen3-0.6B）或模型 B
+  （替换路由替身）。订单始终承诺模型 A；切换到 B 后，下一轮对话会触发真实
+  局部证明失败。
 
----
+两个窗口共用 `.workbench/state.json` 中的路由与对话历史。聊天输入使用轻量
+tokenizer，超过 100 token 的部分在进入模型前直接截断；验证详情会显示原始
+token 数、实际使用 token 数和是否发生截断。
 
-## 界面
+局部证明的严格范围：
 
-| 页签 | 做什么 |
-|---|---|
-| ① 模型登记 | 填模型标识、版本、质押 → 登记模型 |
-| ② 请求与证据 | 提交请求；勾选声明域（覆盖范围 / 环境 / 时间偏差）→ 提交证据 |
-| ③ 核验 | 检查声明域是否一致，显示请求详情 |
-| ④ 争议 | 质押发起挑战、仲裁裁决 |
-| ⑤ 审计查询 | 输入请求标识，查看状态、证据、声明域与请求记录 |
+- 张量：Qwen3-0.6B `model.layers.0.mlp.gate_proj.weight`；
+- 切片：左上 `8×8` 权重子块；
+- 输入：真实前向计算经过 forward hook 捕获的该层输入激活前 8 维；
+- 命题：`y = W[0:8,0:8] · hidden[0:8]` 的有限域矩阵乘法；
+- 不证明：完整 `gate_proj`、完整 Transformer 前向或聊天回复一定正确。
 
-左侧栏有「▶ 一键演示完整流程」按钮。
+模型 A 路由会运行真实 Qwen 聊天；验证消息同时显示局部 ZK 证明通过。模型 B
+路由只返回替身回答，尝试冒充 Qwen 权重切片时会得到
+`Schnorr response mismatch`，随后进入争议、仲裁和罚没。验证消息会始终保持
+“AI 回答”和“局部算子证明”的边界，不把局部证明宣传为完整推理证明。
 
-![模型登记](screenshots/01_模型登记.png)
-![审计查询](screenshots/05_审计查询.png)
+## 主要文件
 
----
-
-## 实验
-
-| 编号 | 测什么 | 结果 | 文件 |
-|---|---|---|---|
-| E1 | 单请求上链 vs 批量 Merkle 根的 gas | 143,709 vs 51,090；N=1000 省 2,811 倍 | `results/e1_gas.csv` |
-| E2 | 同步 vs 异步的端到端延迟 | p50 164.29 ms vs 8.91 ms（约 1/19） | `results/e2_latency.csv` |
-| E3 | 行为层 MMD 检出率 | 换系统提示检出（p=0.005）；int8 量化未检出（p=0.174） | `results/e3_detection.csv` |
-| E4 | 六类攻击是否被拦截 | 6/6 全部拦截 | `results/e4_attack.csv` |
-| E5 | 三种争议流程 | 正常 / 作弊 / 误报 状态流转正确 | `results/e5_dispute.json` |
-
-重新出图：
-
-```bash
-cd experiments
-python plot_results.py
+```text
+contracts/
+  IVeriAudit.sol          数据结构和接口
+  VeriAudit.sol           不可覆盖登记、请求响应、EIP-712、争议与罚没
+zk/
+  linearProof.js          Pedersen 承诺、Fiat-Shamir、Schnorr 与公开验证器
+scripts/
+  demo-zk-flow.js         一键完整闭环
+  deploy.js               部署并导出 ABI
+test/
+  VeriAudit.test.js       合约与端到端集成测试
+test-node/
+  linearProof.test.js     纯密码学正确性与攻击测试
+zk/chatModels.js          调包替身 B、100 token 截断与回复解码（含对照夹具 A）
+zk/qwenSliceFixtures.js   Qwen gate_proj 8×8 局部证明与替身路由
+zk/workbenchFixtures.js   数值版双模型测试夹具
+scripts/workbench_action.js 工作台 Node 密码学与链上后端
+scripts/download_qwen.py  ModelScope / Hugging Face 模型下载
+scripts/qwen_runtime.py   真实 Qwen 聊天、激活捕获和权重切片提取
+app.py                    用户聊天窗口、服务商路由窗口与验证消息
 ```
 
-E3 真实模型实验（需要 torch + transformers，较慢）：
+## 仍未实现
 
-```bash
-python e3_detection.py --model "C:/path/to/Qwen3-0.6B" --n-per-prompt 5
-```
+以下内容不属于本次“最小闭环”的完成范围，答辩时必须明确：
 
----
+1. 完整 zkLLM 的张量 MLE、Sumcheck 和 Transformer 证明；
+2. ReLU、归一化、Softmax 与采样的正确性证明；
+3. 隐藏中间激活；当前内核隐藏的是权重、盲因子和 Schnorr 应答标量；
+4. EVM 内直接验证证明；
+5. 无白名单、无 owner 的验证者与仲裁治理；
+6. 去中心化证据可用性存储和长期激励机制；
+7. 真实公链成本、最终性和 MEV 分析。
 
-## 项目结构
-
-```
-veriaudit/
-├── contracts/
-│   ├── IVeriAudit.sol      合约接口
-│   └── VeriAudit.sol       实现
-├── test/VeriAudit.test.js  18 个单元测试
-├── scripts/
-│   ├── deploy.js           部署 + 导出 ABI
-│   └── screenshot.js       界面截图（playwright-core）
-├── experiments/
-│   ├── common.py           公共工具
-│   ├── e1_gas.py … e5_dispute.py
-│   ├── e3_distort.py       E3 失真构造
-│   ├── plot_results.py     画图
-│   └── seed_demo.py        造演示数据
-├── results/                CSV / JSON / figures
-├── screenshots/            界面截图
-├── app.py                  Streamlit 界面
-├── hardhat.config.js
-├── package.json
-├── requirements.txt
-├── 启动.ps1
-└── LICENSE
-```
-
----
-
-## 已知限制
-
-1. **不做真实 zk 验证**：合约只存证据摘要，验证在链下完成。
-2. **仲裁中心化**：`resolveDispute` 只有 owner 能调，后续可换多签或陪审。
-3. **罚没简化**：罚没发布者质押的一半。
-4. **E2 延迟依赖本地链**：Hardhat 自动出块，绝对数值不可外推到公链，只能做相对比较。
-5. **E3 样本量有限**：25 条/条件；`swap` 因缺对照模型未跑。
-6. **批量提交不逐条存证**：`submitBatch` 只存 Merkle 根，逐条记录在链下。
-
----
-
-## 模型
-
-- **Qwen3-0.6B**（Apache 2.0）：https://huggingface.co/Qwen/Qwen3-0.6B
-- 权重不入库（1.4 GB），E3 实验时本地加载。
-
----
-
-## 主要参考
-
-- Gao I, Liang P, Guestrin C. *Model Equality Testing: Which Model Is This API Serving?* ICLR 2025. arXiv:2410.20247
-- Sun H, Li J, Zhang H. *zkLLM: Zero Knowledge Proofs for Large Language Models.* ACM CCS 2024. DOI: 10.1145/3658644.3670334
-- Song L. *FlashProve-Next: Verifiable Inference for Production LLM APIs.* arXiv:2611.33741, 2026
-- Conway K D, et al. *opML: Optimistic Machine Learning on Blockchain.* arXiv:2401.17555, 2024
-- Zhu J, et al. *Confidential Computing on NVIDIA Hopper GPUs: A Performance Benchmark Study.* arXiv:2409.03992, 2024
-- Ong I, et al. *RouteLLM: Learning to Route LLMs with Preference Data.* arXiv:2406.18665, 2024
-
----
-
-## License
-
-代码采用 MIT License，见 [LICENSE](LICENSE)。综述文字与引用论文的版权归各自作者所有。
+因此，本项目现在具备“真实密码学证明内核 + 完整审计协调闭环”，但仍是一个范围
+受控的最小原型，不是完整 zkLLM 的工程复现。

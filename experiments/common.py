@@ -20,7 +20,7 @@ BASE = Path(__file__).resolve().parent
 RESULTS = BASE.parent / "results"
 RESULTS.mkdir(exist_ok=True)
 
-RPC_URL = os.getenv("RPC_URL", "http://127.0.0.1:8545")
+RPC_URL = os.getenv("RPC_URL", "http://127.0.0.1:9545")
 CONTRACT_ADDRESS = os.getenv("CONTRACT_ADDRESS", "")
 ABI_PATH = Path(os.getenv("ABI_PATH", str(BASE / "abi.json")))
 PRIVATE_KEY = os.getenv("PRIVATE_KEY", "")

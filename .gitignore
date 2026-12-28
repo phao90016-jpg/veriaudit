@@ -29,6 +29,9 @@ __pycache__/
 # 部署产物（可由 npx hardhat run scripts/deploy.js 重新生成）
 experiments/abi.json
 experiments/contract.json
+.workbench/
+models/
+.run/
 
 # 系统文件
 .DS_Store

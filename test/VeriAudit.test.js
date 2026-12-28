@@ -1,205 +1,554 @@
-// 合约单元测试：覆盖登记 / 留痕 / 证据 / 争议四条主链
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
+const z = require("../zk/linearProof");
 
-describe("VeriAudit", function () {
-  let c, owner, pub, prov, ver, chal;
-  let ID, ROOT, MANIFEST;
+const WEIGHTS = [
+  [2, -1],
+  [1, 3],
+  [0, 5],
+];
+const BLINDS = [
+  [101n, 102n],
+  [201n, 202n],
+  [301n, 302n],
+];
+const ZERO_ADDRESS = ethers.ZeroAddress;
 
-  const STAKE = ethers.parseEther("0.01");
-  const COV_FORWARD = 1;
-  const ENV_NATIVE = 1;
+const MODEL_STAKE = ethers.parseEther("0.01");
+const PROVIDER_STAKE = ethers.parseEther("1");
+const CHALLENGE_STAKE = ethers.parseEther("0.01");
 
-  async function increaseTime(sec) {
-    await ethers.provider.send("evm_increaseTime", [sec]);
+const STATUS = {
+  None: 0,
+  Requested: 1,
+  ResponseSubmitted: 2,
+  ProofVerified: 3,
+  ProofRejected: 4,
+  Disputed: 5,
+  Resolved: 6,
+  Expired: 7,
+  Finalized: 8,
+};
+
+function bytes32Hex(value) {
+  return `0x${value.replace(/^0x/, "")}`;
+}
+
+describe("VeriAudit v2 可验证推理闭环", function () {
+  let owner;
+  let publisher;
+  let provider;
+  let requester;
+  let verifier;
+  let outsiderVerifier;
+  let arbitrator;
+  let challenger;
+  let c;
+  let chainId;
+
+  let built;
+  let modelId;
+  let modelRoot;
+  let proofSystem;
+  let vkDigest;
+  let manifestHash;
+  let artifactURI;
+  let scope;
+
+  async function increaseTime(seconds) {
+    await ethers.provider.send("evm_increaseTime", [Number(seconds)]);
     await ethers.provider.send("evm_mine", []);
   }
 
+  async function registerFixtureModel() {
+    modelRoot = bytes32Hex(built.publicModel.modelRoot);
+    manifestHash = ethers.id("manifest:linear-model:v1");
+    proofSystem = ethers.id(z.SYSTEM_ID);
+    vkDigest = modelRoot;
+    artifactURI = "https://audit.example/models/linear-v1.json";
+    scope = {
+      modelRoot,
+      coverage: 1,
+      env: 4,
+      maxSkew: 3600,
+      verifier: verifier.address,
+    };
+    modelId = await c.deriveModelId(
+      publisher.address,
+      modelRoot,
+      manifestHash,
+      proofSystem,
+      vkDigest,
+      1
+    );
+    await c
+      .connect(publisher)
+      .registerModel(
+        modelId,
+        modelRoot,
+        manifestHash,
+        proofSystem,
+        vkDigest,
+        1,
+        artifactURI,
+        { value: MODEL_STAKE }
+      );
+  }
+
+  async function createFixtureRequest(label) {
+    const input = [4, 7];
+    const inputHash = bytes32Hex(z.inputDigest(input));
+    const configHash = bytes32Hex(
+      z.configDigest({ maxNewTokens: 16, temperature: 0 })
+    );
+    const nonce = ethers.id(`nonce:${label}`);
+    const requestId = await c.deriveRequestId(
+      requester.address,
+      provider.address,
+      modelId,
+      inputHash,
+      configHash,
+      nonce
+    );
+    await c
+      .connect(requester)
+      .createRequest(
+        requestId,
+        modelId,
+        inputHash,
+        configHash,
+        nonce,
+        provider.address
+      );
+    const context = {
+      chainId,
+      verifyingContract: await c.getAddress(),
+      requestId,
+      modelId,
+      modelRoot,
+      nonce,
+      configHash,
+    };
+    const artifact = z.proveInference(
+      built.witness,
+      built.publicModel,
+      context,
+      input
+    );
+    return { input, inputHash, configHash, nonce, requestId, context, artifact };
+  }
+
+  async function submitFixtureResponse(fx) {
+    const outputHash = bytes32Hex(fx.artifact.outputHash);
+    const evidenceDigest = bytes32Hex(fx.artifact.proofDigest);
+    const statementHash = bytes32Hex(fx.artifact.statementHash);
+    await c
+      .connect(provider)
+      .submitResponse(
+        fx.requestId,
+        outputHash,
+        evidenceDigest,
+        statementHash,
+        scope,
+        "https://audit.example/proofs/request.json"
+      );
+    return { outputHash, evidenceDigest, statementHash };
+  }
+
+  async function signAttestation(signer, fx, response, valid) {
+    const domain = {
+      name: "VeriAudit",
+      version: "2",
+      chainId,
+      verifyingContract: await c.getAddress(),
+    };
+    const types = {
+      VerificationAttestation: [
+        { name: "requestId", type: "bytes32" },
+        { name: "modelId", type: "bytes32" },
+        { name: "inputHash", type: "bytes32" },
+        { name: "outputHash", type: "bytes32" },
+        { name: "evidenceDigest", type: "bytes32" },
+        { name: "statementHash", type: "bytes32" },
+        { name: "verificationKeyDigest", type: "bytes32" },
+        { name: "scopeModelRoot", type: "bytes32" },
+        { name: "coverage", type: "uint8" },
+        { name: "env", type: "uint8" },
+        { name: "maxSkew", type: "uint64" },
+        { name: "scopeVerifier", type: "address" },
+        { name: "valid", type: "bool" },
+      ],
+    };
+    const value = {
+      requestId: fx.requestId,
+      modelId,
+      inputHash: fx.inputHash,
+      outputHash: response.outputHash,
+      evidenceDigest: response.evidenceDigest,
+      statementHash: response.statementHash,
+      verificationKeyDigest: vkDigest,
+      scopeModelRoot: scope.modelRoot,
+      coverage: scope.coverage,
+      env: scope.env,
+      maxSkew: scope.maxSkew,
+      scopeVerifier: scope.verifier,
+      valid,
+    };
+    return signer.signTypedData(domain, types, value);
+  }
+
   beforeEach(async function () {
-    [owner, pub, prov, ver, chal] = await ethers.getSigners();
+    [
+      owner,
+      publisher,
+      provider,
+      requester,
+      verifier,
+      outsiderVerifier,
+      arbitrator,
+      challenger,
+    ] = await ethers.getSigners();
+    chainId = Number((await ethers.provider.getNetwork()).chainId);
+
     const Factory = await ethers.getContractFactory("VeriAudit");
     c = await Factory.deploy();
     await c.waitForDeployment();
 
-    ID = ethers.id("qwen3-0.6b-v1");
-    ROOT = ethers.id("weights-root-qwen3-0.6b");
-    MANIFEST = ethers.id("manifest-v1");
+    await c.setVerifier(verifier.address, true);
+    await c.setArbitrator(arbitrator.address, true);
+    await c.connect(provider).registerProvider({ value: PROVIDER_STAKE });
 
-    await c.setVerifier(ver.address, true);
-    await c.connect(pub).registerModel(ID, ROOT, MANIFEST, 1, { value: STAKE });
+    built = z.buildLinearModel(WEIGHTS, { blinds: BLINDS });
+    await registerFixtureModel();
   });
 
-  // ---------------- 模型登记 ----------------
-  describe("模型登记", function () {
-    it("质押不足会被拒", async function () {
-      const id2 = ethers.id("m2");
+  describe("模型与角色", function () {
+    it("模型版本由链、发布者、模型承诺和验证密钥共同确定", async function () {
+      const model = await c.getModel(modelId);
+      expect(model.root).to.equal(modelRoot);
+      expect(model.proofSystem).to.equal(proofSystem);
+      expect(model.verificationKeyDigest).to.equal(vkDigest);
+      expect(model.publisher).to.equal(publisher.address);
+      expect(model.active).to.equal(true);
+    });
+
+    it("相同 modelId 不能被再次登记或覆盖", async function () {
       await expect(
-        c.connect(pub).registerModel(id2, ROOT, MANIFEST, 1)
-      ).to.be.revertedWith("stake too low");
+        c
+          .connect(publisher)
+          .registerModel(
+            modelId,
+            modelRoot,
+            manifestHash,
+            proofSystem,
+            vkDigest,
+            1,
+            artifactURI,
+            { value: MODEL_STAKE }
+          )
+      ).to.be.revertedWith("model already registered");
     });
 
-    it("字段与事件正确", async function () {
-      const m = await c.getModel(ID);
-      expect(m.root).to.equal(ROOT);
-      expect(m.publisher).to.equal(pub.address);
-      expect(m.active).to.equal(true);
-      expect(m.version).to.equal(1);
-    });
-
-    it("非发布者不能撤销", async function () {
-      await expect(c.connect(prov).revokeModel(ID))
-        .to.be.revertedWith("not publisher");
-    });
-  });
-
-  // ---------------- 请求留痕 ----------------
-  describe("请求留痕", function () {
-    it("已撤销模型不能再提交请求", async function () {
-      await c.connect(pub).revokeModel(ID);
+    it("伪造派生 modelId 会被拒绝", async function () {
+      const fake = ethers.id("fake-model");
       await expect(
-        c.connect(prov).submitRequest(
-          ethers.id("r1"), ID, ethers.id("in"), ethers.id("out"))
-      ).to.be.revertedWith("model inactive");
-    });
-
-    it("重复 requestId 被拒", async function () {
-      const rid = ethers.id("r2");
-      await c.connect(prov).submitRequest(rid, ID, ethers.id("in"), ethers.id("out"));
-      await expect(
-        c.connect(prov).submitRequest(rid, ID, ethers.id("in"), ethers.id("out"))
-      ).to.be.revertedWith("dup request");
-    });
-
-    it("提交后状态为 Submitted", async function () {
-      const rid = ethers.id("r3");
-      await c.connect(prov).submitRequest(rid, ID, ethers.id("in"), ethers.id("out"));
-      const r = await c.getRequest(rid);
-      expect(r.status).to.equal(1n);
+        c
+          .connect(publisher)
+          .registerModel(
+            fake,
+            modelRoot,
+            manifestHash,
+            proofSystem,
+            vkDigest,
+            1,
+            artifactURI,
+            { value: MODEL_STAKE }
+          )
+      ).to.be.revertedWith("model id mismatch");
     });
   });
 
-  // ---------------- 证据与核验 ----------------
-  describe("证据与核验", function () {
-    let rid;
-    beforeEach(async function () {
-      rid = ethers.id("r-ev");
-      await c.connect(prov).submitRequest(rid, ID, ethers.id("in"), ethers.id("out"));
-    });
-
-    function scope(modelRoot, coverage, env, maxSkew, verifier) {
-      return { modelRoot, coverage, env, maxSkew, verifier };
-    }
-
-    it("非 scope.verifier 提交被拒", async function () {
+  describe("用户请求与服务商响应", function () {
+    it("未质押服务商不能接收请求", async function () {
+      const inputHash = bytes32Hex(z.inputDigest([4, 7]));
+      const configHash = bytes32Hex(z.configDigest({ temperature: 0 }));
+      const nonce = ethers.id("nonce:unbonded");
+      const id = await c.deriveRequestId(
+        requester.address,
+        challenger.address,
+        modelId,
+        inputHash,
+        configHash,
+        nonce
+      );
       await expect(
-        c.connect(chal).submitEvidence(
-          rid, ethers.id("ev"), 3,
-          scope(ROOT, COV_FORWARD, ENV_NATIVE, 3600, ver.address))
-      ).to.be.revertedWith("not scope.verifier");
+        c
+          .connect(requester)
+          .createRequest(
+            id,
+            modelId,
+            inputHash,
+            configHash,
+            nonce,
+            challenger.address
+          )
+      ).to.be.revertedWith("provider not bonded");
     });
 
-    it("modelRoot 不匹配时 verify 被拒", async function () {
-      await c.connect(ver).submitEvidence(
-        rid, ethers.id("ev"), 3,
-        scope(ethers.id("wrong-root"), COV_FORWARD, ENV_NATIVE, 3600, ver.address));
-      await expect(c.verifyRequest(rid)).to.be.revertedWith("scope.modelRoot mismatch");
-    });
-
-    it("coverage 不含前向时 verify 被拒", async function () {
-      await c.connect(ver).submitEvidence(
-        rid, ethers.id("ev"), 3,
-        scope(ROOT, 2, ENV_NATIVE, 3600, ver.address));
-      await expect(c.verifyRequest(rid)).to.be.revertedWith("coverage lacks forward");
-    });
-
-    it("时间偏差超限时 verify 被拒", async function () {
-      await increaseTime(100);
-      await c.connect(ver).submitEvidence(
-        rid, ethers.id("ev"), 3,
-        scope(ROOT, COV_FORWARD, ENV_NATIVE, 10, ver.address));
-      await expect(c.verifyRequest(rid)).to.be.revertedWith("scope.skew exceeded");
-    });
-
-    it("声明域匹配时通过，状态变 Verified", async function () {
-      await c.connect(ver).submitEvidence(
-        rid, ethers.id("ev"), 3,
-        scope(ROOT, COV_FORWARD, ENV_NATIVE, 3600, ver.address));
-      await c.verifyRequest(rid);
-      const r = await c.getRequest(rid);
-      expect(r.status).to.equal(2n);
-      expect(r.evidenceDigest).to.equal(ethers.id("ev"));
-    });
-
-    it("重复证据被拒", async function () {
-      const s = scope(ROOT, COV_FORWARD, ENV_NATIVE, 3600, ver.address);
-      await c.connect(ver).submitEvidence(rid, ethers.id("ev"), 3, s);
+    it("只有指定服务商能提交输出和证明摘要", async function () {
+      const fx = await createFixtureRequest("wrong-provider");
+      const outputHash = bytes32Hex(fx.artifact.outputHash);
+      const evidenceDigest = bytes32Hex(fx.artifact.proofDigest);
+      const statementHash = bytes32Hex(fx.artifact.statementHash);
       await expect(
-        c.connect(ver).submitEvidence(rid, ethers.id("ev2"), 3, s)
-      ).to.be.revertedWith("evidence exists");
+        c
+          .connect(challenger)
+          .submitResponse(
+            fx.requestId,
+            outputHash,
+            evidenceDigest,
+            statementHash,
+            scope,
+            "https://audit.example/proofs/wrong.json"
+          )
+      ).to.be.revertedWith("not assigned provider");
+    });
+
+    it("最小内核不接受虚报采样或非 ZK 环境", async function () {
+      const fx = await createFixtureRequest("scope-misclaim");
+      const outputHash = bytes32Hex(fx.artifact.outputHash);
+      const evidenceDigest = bytes32Hex(fx.artifact.proofDigest);
+      const statementHash = bytes32Hex(fx.artifact.statementHash);
+      await expect(
+        c
+          .connect(provider)
+          .submitResponse(
+            fx.requestId,
+            outputHash,
+            evidenceDigest,
+            statementHash,
+            { ...scope, coverage: 3 },
+            "https://audit.example/proofs/misclaim.json"
+          )
+      ).to.be.revertedWith("scope coverage unsupported");
+      await expect(
+        c
+          .connect(provider)
+          .submitResponse(
+            fx.requestId,
+            outputHash,
+            evidenceDigest,
+            statementHash,
+            { ...scope, env: 1 },
+            "https://audit.example/proofs/misclaim-env.json"
+          )
+      ).to.be.revertedWith("scope env must be ZK");
     });
   });
 
-  // ---------------- 批量 ----------------
-  describe("批量提交", function () {
-    it("重复批次根被拒", async function () {
-      const br = ethers.id("batch-1");
-      await c.submitBatch(br, 10);
-      await expect(c.submitBatch(br, 10)).to.be.revertedWith("dup batch");
+  describe("真实零知识证明与公开复验", function () {
+    it("公开验证器接受诚实证明，链上记录白名单验证者签名", async function () {
+      const fx = await createFixtureRequest("valid-proof");
+      const verified = z.verifyInferenceProof(
+        built.publicModel,
+        fx.artifact,
+        fx.context
+      );
+      expect(verified.valid).to.equal(true);
+      expect(verified.output).to.deep.equal(["1", "25", "35"]);
+
+      const response = await submitFixtureResponse(fx);
+      const signature = await signAttestation(
+        verifier,
+        fx,
+        response,
+        true
+      );
+      await c
+        .connect(challenger)
+        .attestVerification(fx.requestId, true, scope, signature);
+
+      const request = await c.getRequest(fx.requestId);
+      const evidence = await c.getEvidence(fx.requestId);
+      expect(request.status).to.equal(STATUS.ProofVerified);
+      expect(request.verificationValid).to.equal(true);
+      expect(request.outputHash).to.equal(response.outputHash);
+      expect(evidence.verifier).to.equal(verifier.address);
+      expect(evidence.valid).to.equal(true);
+    });
+
+    it("篡改后的证明不能通过公开验证器", async function () {
+      const fx = await createFixtureRequest("tampered-proof");
+      const tampered = structuredClone(fx.artifact);
+      tampered.proof.statement.output[0] = "999";
+      const verified = z.verifyInferenceProof(
+        built.publicModel,
+        tampered,
+        fx.context
+      );
+      expect(verified.valid).to.equal(false);
+    });
+
+    it("白名单外账户签出的验证结论会被合约拒绝", async function () {
+      const fx = await createFixtureRequest("outsider-verifier");
+      const response = await submitFixtureResponse(fx);
+      const signature = await signAttestation(
+        outsiderVerifier,
+        fx,
+        response,
+        true
+      );
+      await expect(
+        c
+          .connect(challenger)
+          .attestVerification(fx.requestId, true, scope, signature)
+      ).to.be.revertedWith("signature not from verifier");
+    });
+
+    it("验证者签名同时绑定请求、模型、输入、输出、证据和验证密钥", async function () {
+      const fx = await createFixtureRequest("signature-binding");
+      const response = await submitFixtureResponse(fx);
+      const signature = await signAttestation(
+        verifier,
+        fx,
+        response,
+        true
+      );
+      const domain = {
+        name: "VeriAudit",
+        version: "2",
+        chainId,
+        verifyingContract: await c.getAddress(),
+      };
+      const types = {
+        VerificationAttestation: [
+          { name: "requestId", type: "bytes32" },
+          { name: "modelId", type: "bytes32" },
+          { name: "inputHash", type: "bytes32" },
+          { name: "outputHash", type: "bytes32" },
+          { name: "evidenceDigest", type: "bytes32" },
+          { name: "statementHash", type: "bytes32" },
+          { name: "verificationKeyDigest", type: "bytes32" },
+          { name: "scopeModelRoot", type: "bytes32" },
+          { name: "coverage", type: "uint8" },
+          { name: "env", type: "uint8" },
+          { name: "maxSkew", type: "uint64" },
+          { name: "scopeVerifier", type: "address" },
+          { name: "valid", type: "bool" },
+        ],
+      };
+      const value = {
+        requestId: fx.requestId,
+        modelId,
+        inputHash: fx.inputHash,
+        outputHash: response.outputHash,
+        evidenceDigest: response.evidenceDigest,
+        statementHash: response.statementHash,
+        verificationKeyDigest: vkDigest,
+        scopeModelRoot: scope.modelRoot,
+        coverage: scope.coverage,
+        env: scope.env,
+        maxSkew: scope.maxSkew,
+        scopeVerifier: scope.verifier,
+        valid: true,
+      };
+      const recovered = ethers.verifyTypedData(
+        domain,
+        types,
+        value,
+        signature
+      );
+      expect(recovered).to.equal(verifier.address);
+
+      const changedOutput = structuredClone(value);
+      changedOutput.outputHash = ethers.id("another-output");
+      expect(
+        ethers.verifyTypedData(domain, types, changedOutput, signature)
+      ).to.not.equal(verifier.address);
     });
   });
 
-  // ---------------- 超时 ----------------
-  describe("超时", function () {
-    it("到期前不能 expire，到期后可以", async function () {
-      const rid = ethers.id("r-exp");
-      await c.connect(prov).submitRequest(rid, ID, ethers.id("in"), ethers.id("out"));
-      await expect(c.expireRequest(rid)).to.be.revertedWith("not expired yet");
+  describe("超时、最终确认、争议和罚没", function () {
+    it("有效结论经过挑战期后可以最终确认", async function () {
+      const fx = await createFixtureRequest("finalize");
+      const response = await submitFixtureResponse(fx);
+      const signature = await signAttestation(
+        verifier,
+        fx,
+        response,
+        true
+      );
+      await c.attestVerification(fx.requestId, true, scope, signature);
       await increaseTime(3601);
-      await c.expireRequest(rid);
-      const r = await c.getRequest(rid);
-      expect(r.status).to.equal(5n); // Expired
-    });
-  });
-
-  // ---------------- 争议 ----------------
-  describe("争议仲裁", function () {
-    let rid;
-    beforeEach(async function () {
-      rid = ethers.id("r-dsp");
-      await c.connect(prov).submitRequest(rid, ID, ethers.id("in"), ethers.id("out"));
-      await c.connect(ver).submitEvidence(
-        rid, ethers.id("ev"), 3,
-        { modelRoot: ROOT, coverage: COV_FORWARD, env: ENV_NATIVE,
-          maxSkew: 3600, verifier: ver.address });
-      await c.verifyRequest(rid);
+      await c.finalizeRequest(fx.requestId);
+      const request = await c.getRequest(fx.requestId);
+      expect(request.status).to.equal(STATUS.Finalized);
+      expect(request.verificationValid).to.equal(true);
     });
 
-    it("发起争议需质押", async function () {
-      await expect(c.connect(chal).openDispute(rid))
-        .to.be.revertedWith("stake too low");
+    it("争议期结束后仲裁者才能裁决，并罚没服务商自己的质押", async function () {
+      const fx = await createFixtureRequest("invalid-proof");
+      const badArtifact = structuredClone(fx.artifact);
+      badArtifact.proof.statement.output[0] = "999";
+      expect(
+        z.verifyInferenceProof(built.publicModel, badArtifact, fx.context).valid
+      ).to.equal(false);
+
+      const response = {
+        outputHash: bytes32Hex(badArtifact.outputHash),
+        evidenceDigest: bytes32Hex(
+          z.hashCanonical(
+            badArtifact.proof,
+            "VeriAudit/proof-artifact/v1"
+          )
+        ),
+        statementHash: bytes32Hex(badArtifact.statementHash),
+      };
+      await c
+        .connect(provider)
+        .submitResponse(
+          fx.requestId,
+          response.outputHash,
+          response.evidenceDigest,
+          response.statementHash,
+          scope,
+          "https://audit.example/proofs/invalid.json"
+        );
+      const signature = await signAttestation(
+        verifier,
+        fx,
+        response,
+        false
+      );
+      await c.attestVerification(fx.requestId, false, scope, signature);
+      expect((await c.getRequest(fx.requestId)).status).to.equal(
+        STATUS.ProofRejected
+      );
+
+      await c
+        .connect(challenger)
+        .openDispute(fx.requestId, { value: CHALLENGE_STAKE });
+      await expect(
+        c.connect(arbitrator).resolveDispute(fx.requestId, true)
+      ).to.be.revertedWith("dispute period active");
+
+      await increaseTime(3601);
+      await c.connect(arbitrator).resolveDispute(fx.requestId, true);
+      expect(await c.providerStake(provider.address)).to.equal(
+        PROVIDER_STAKE / 2n
+      );
+      expect((await c.getRequest(fx.requestId)).status).to.equal(
+        STATUS.Resolved
+      );
     });
 
-    it("非仲裁者不能裁决", async function () {
-      await c.connect(chal).openDispute(rid, { value: STAKE });
-      await expect(c.connect(chal).resolveDispute(rid, true))
-        .to.be.revertedWith("not owner");
-    });
-
-    it("裁定服务商有责：状态变 Resolved", async function () {
-      await c.connect(chal).openDispute(rid, { value: STAKE });
-      await c.resolveDispute(rid, true);
-      const r = await c.getRequest(rid);
-      const d = await c.getDispute(rid);
-      expect(r.status).to.equal(4n); // Resolved
-      expect(d.resolved).to.equal(true);
-      expect(d.providerFault).to.equal(true);
-    });
-
-    it("裁定误报：挑战者损失质押", async function () {
-      await c.connect(chal).openDispute(rid, { value: STAKE });
-      await c.resolveDispute(rid, false);
-      const d = await c.getDispute(rid);
-      expect(d.providerFault).to.equal(false);
+    it("超过响应截止时间仍未形成结论的请求可以过期", async function () {
+      const fx = await createFixtureRequest("expired");
+      await increaseTime(3601);
+      await c.expireRequest(fx.requestId);
+      expect((await c.getRequest(fx.requestId)).status).to.equal(
+        STATUS.Expired
+      );
     });
   });
 });
